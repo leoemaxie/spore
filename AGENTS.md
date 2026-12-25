@@ -12,7 +12,7 @@ Engineering rules for humans and coding agents working on `spore`.
 ## Dependency Direction
 
 Strictly acyclic:
-`cmd/spore -> internal/cli -> internal/{scan,bundle,anchor,apply,platform} -> pkg/{envelope,manifest,events}`
+`cmd/spore -> internal/cli -> internal/{ui,scan,bundle,anchor,apply,platform} -> pkg/{envelope,manifest,events}`
 
 - `pkg/*` must never import `internal/*`.
 - OS-specific code belongs exclusively in `internal/platform`.

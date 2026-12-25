@@ -5,7 +5,8 @@ git-repo anchors, and post-quantum confidentiality.
 
 `spore` scans a workspace for `.env*` files, seals them verbatim inside a
 single encrypted `.spore` bundle, and replants them safely on the target
-machine. Works standalone or as an optional companion invoked by `molt`.
+machine. Works standalone (CLI or local web UI) or as an optional companion
+invoked by `molt`.
 
 ## Security at a Glance
 
@@ -19,11 +20,23 @@ machine. Works standalone or as an optional companion invoked by `molt`.
 - **Safe by default:** Skips `.env.example`, `node_modules`, and `.git`; never
   silently overwrites differing `.env` files; writes atomically with `0600`.
 
+## Install
+
+```bash
+go install -trimpath -ldflags="-s -w" github.com/leoemaxie/spore/cmd/spore@latest
+```
+
+> Always target the `./cmd/spore` package (not `./cmd/spore/main.go`) so Go
+> installs the binary as `spore` / `spore.exe` instead of `main.exe`.
+
 ## Quick Start (v0.1)
 
 ```bash
 # Pack a workspace into an encrypted single-file bundle
 spore pack ~/dev -o dev.spore
+
+# Non-interactive passphrase via environment variable
+SPORE_PASS="correct-horse-battery" spore pack ~/dev -o dev.spore --passphrase-env SPORE_PASS
 
 # Generate a post-quantum hybrid keypair (X25519 + ML-KEM-768)
 spore keygen -o ~/.spore/identity.key
@@ -37,13 +50,28 @@ spore diff dev.spore --dest ~/dev
 
 # Restore on the target machine (matches git remotes first, then relative tree)
 spore unpack dev.spore --dest ~/dev
+
+# Stage uncloned git repos into a separate encrypted bundle instead of creating dirs
+spore unpack dev.spore --dest ~/dev --missing-repo=stage --stage-out pending.spore
 ```
+
+## Local Web GUI
+
+Run `spore ui` (or double-click `spore.exe` on Windows / Finder on macOS) to
+launch the loopback-only, token-authenticated local web UI in your browser:
+
+```bash
+spore ui              # binds 127.0.0.1:0 and opens your browser
+spore ui --no-open    # print authenticated URL without launching browser
+```
+
+Set `SPORE_NO_UI=1` to disable automatic GUI launch when invoked without a terminal.
 
 ## Integrating with `molt`
 
 ```bash
 spore pack ~/dev --stdout --key-env SPORE_KEY --json-stream
-spore unpack --stdin --dest ~/dev --key-env SPORE_KEY --missing-repo=stage --json-stream
+spore unpack --stdin --dest ~/dev --key-env SPORE_KEY --missing-repo=stage --stage-out pending.spore --json-stream
 ```
 
 ## Development
@@ -52,6 +80,7 @@ spore unpack --stdin --dest ~/dev --key-env SPORE_KEY --missing-repo=stage --jso
 go mod tidy
 make check
 make build
+make install
 ```
 
 See `AGENTS.md`, `SECURITY.md`, and `docs/` before making changes.

@@ -59,7 +59,7 @@ func (h *Handler) Info() Info {
 
 // Detect reports whether spore or any .spore bundle is present on this machine.
 func (h *Handler) Detect(_ context.Context, req Request) bool {
-	if _, err := h.lookPath("spore"); err == nil {
+	if err := h.lookPath("spore"); err == nil {
 		return true
 	}
 
@@ -140,17 +140,17 @@ func (h *Handler) defaultDestAttr(home string) string {
 	return "~"
 }
 
-func (h *Handler) lookPath(name string) (string, error) {
+func (h *Handler) lookPath(name string) error {
 	if h.LookPath != nil {
-		return h.LookPath(name)
+		_, err := h.LookPath(name)
+
+		return err
+	}
+	if _, err := exec.LookPath(name); err != nil {
+		return fmt.Errorf("look up %s: %w", name, err)
 	}
 
-	p, err := exec.LookPath(name)
-	if err != nil {
-		return "", fmt.Errorf("look up %s: %w", name, err)
-	}
-
-	return p, nil
+	return nil
 }
 
 func (h *Handler) getenv(key string) string {

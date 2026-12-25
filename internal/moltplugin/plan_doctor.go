@@ -31,7 +31,7 @@ func (h *Handler) Doctor(_ context.Context, req Request) []Finding {
 	if len(sporeItems) == 0 {
 		return nil
 	}
-	if _, err := h.lookPath("spore"); err != nil {
+	if err := h.lookPath("spore"); err != nil {
 		findings = append(findings, Finding{
 			Rule:     "spore.missing_cli",
 			Severity: "warning",
@@ -93,7 +93,7 @@ func (h *Handler) planWithKey(
 	keyArgs []string,
 ) Action {
 	cmd := buildUnpackCmd(bundleAbs, destAbs, keyArgs)
-	if _, err := h.lookPath("spore"); err != nil {
+	if err := h.lookPath("spore"); err != nil {
 		return execAction(it, cmd, "spore will unpack once installed")
 	}
 

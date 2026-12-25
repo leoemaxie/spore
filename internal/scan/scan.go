@@ -146,7 +146,7 @@ func readCandidate(
 
 		return nil
 	}
-	data, err := os.ReadFile(absPath)
+	data, err := os.ReadFile(absPath) //nolint:gosec // reads .env files under walked root
 	if err != nil {
 		return fmt.Errorf("read %s: %w", posixRel, err)
 	}

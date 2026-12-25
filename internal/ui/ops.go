@@ -169,7 +169,7 @@ func resealUIBytes(plain []byte, mode byte, req openReq) ([]byte, error) {
 		if idPath == "" {
 			idPath = defaultUIIdentityPath()
 		}
-		idBytes, err := os.ReadFile(idPath)
+		idBytes, err := os.ReadFile(idPath) //nolint:gosec // user-selected identity file
 		if err != nil {
 			return nil, fmt.Errorf("read identity file: %w", err)
 		}
@@ -195,7 +195,7 @@ func decryptUIBytes(raw []byte, mode byte, req openReq) ([]byte, error) {
 		if idPath == "" {
 			idPath = defaultUIIdentityPath()
 		}
-		idBytes, err := os.ReadFile(idPath)
+		idBytes, err := os.ReadFile(idPath) //nolint:gosec // user-selected identity file
 		if err != nil {
 			return nil, fmt.Errorf("read identity file: %w", err)
 		}

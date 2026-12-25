@@ -134,7 +134,7 @@ func classifyEntry(
 }
 
 func compareDisk(target, wantSHA string) (DiffStatus, []byte, error) {
-	data, err := os.ReadFile(target)
+	data, err := os.ReadFile(target) //nolint:gosec // target is path-jailed by anchor.Resolve
 	if errors.Is(err, os.ErrNotExist) {
 		return StatusNew, nil, nil
 	}

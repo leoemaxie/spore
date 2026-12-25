@@ -44,12 +44,12 @@ func WriteFilePrivateAtomic(target string, data []byte) error {
 		return err
 	}
 	if err := enforcePrivatePermissions(tmpPath); err != nil {
-		_ = os.Remove(tmpPath)
+		_ = os.Remove(tmpPath) //nolint:gosec // best-effort cleanup after chmod error
 
 		return err
 	}
 	if err := os.Rename(tmpPath, target); err != nil {
-		_ = os.Remove(tmpPath)
+		_ = os.Remove(tmpPath) //nolint:gosec // best-effort cleanup after rename error
 
 		return fmt.Errorf("atomic rename: %w", err)
 	}
@@ -74,17 +74,17 @@ func rejectSymlinkTarget(target string) error {
 
 func writeSyncClose(f *os.File, data []byte) error {
 	if err := f.Chmod(privateFileMode); err != nil {
-		_ = f.Close()
+		_ = f.Close() //nolint:gosec // best-effort close after chmod error
 
 		return fmt.Errorf("chmod temp file: %w", err)
 	}
 	if _, err := f.Write(data); err != nil {
-		_ = f.Close()
+		_ = f.Close() //nolint:gosec // best-effort close after write error
 
 		return fmt.Errorf("write temp file: %w", err)
 	}
 	if err := f.Sync(); err != nil {
-		_ = f.Close()
+		_ = f.Close() //nolint:gosec // best-effort close after sync error
 
 		return fmt.Errorf("sync temp file: %w", err)
 	}

@@ -1,0 +1,36 @@
+version: 2
+
+project_name: spore
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: spore
+    main: ./cmd/spore
+    binary: spore
+    env:
+      - CGO_ENABLED=0
+    goos: [windows, linux, darwin]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w
+      - -X github.com/leoemaxie/spore/internal/cli.Version={{.Version}}
+      - -X github.com/leoemaxie/spore/internal/cli.Commit={{.ShortCommit}}
+
+archives:
+  - id: spore
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [README.md, LICENSE, SECURITY.md, AGENTS.md]
+
+checksum:
+  name_template: checksums.txt
+
+sboms:
+  - artifacts: archive

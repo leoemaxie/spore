@@ -1,0 +1,94 @@
+version: "2"
+
+run:
+  timeout: 3m
+  tests: true
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      extra-rules: true
+    goimports:
+      local-prefixes:
+        - github.com/leoemaxie/spore
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - errorlint
+    - govet
+    - staticcheck
+    - unused
+    - nilerr
+    - bodyclose
+    - noctx
+    - copyloopvar
+    - durationcheck
+    - gosec
+    - forbidigo
+    - funlen
+    - lll
+    - cyclop
+    - gocognit
+    - nestif
+    - revive
+    - gocritic
+    - gochecknoinits
+    - unconvert
+    - unparam
+    - modernize
+    - wrapcheck
+
+  settings:
+    funlen:
+      lines: 50
+      statements: 35
+      ignore-comments: true
+    lll:
+      line-length: 100
+      tab-width: 4
+    cyclop:
+      max-complexity: 10
+    gocognit:
+      min-complexity: 12
+    nestif:
+      min-complexity: 4
+    gosec:
+      config:
+        global:
+          audit: true
+    forbidigo:
+      forbid:
+        - pattern: '^fmt\.Print.*$'
+          msg: "Use explicit io.Writer injection instead of stdout globals"
+        - pattern: '^crypto/(md5|sha1)\.'
+          msg: "Broken hash primitive forbidden in spore"
+        - pattern: '^math/rand\.'
+          msg: "Use crypto/rand exclusively"
+    wrapcheck:
+      ignore-sigs:
+        - .Errorf(
+        - errors.New(
+        - errors.Join(
+      ignore-package-globs:
+        - github.com/leoemaxie/spore/*
+
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - funlen
+          - gosec
+          - wrapcheck
+          - cyclop
+          - gocognit
+      - path: cmd/spore/main\.go
+        linters:
+          - forbidigo
+      - path: scripts/filecheck/main\.go
+        linters:
+          - forbidigo

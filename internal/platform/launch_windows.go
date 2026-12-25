@@ -49,12 +49,6 @@ func consoleProcessCount() uint32 {
 	return uint32(n)
 }
 
-func enforcePrivatePermissions(path string) error {
-	// Windows ignores POSIX mode bits beyond read-only; Chmod keeps parity
-	// while temp files inherit user-profile ACLs.
-	return os.Chmod(path, privateFileMode)
-}
-
 // OpenBrowser opens a local loopback URL in the system default browser.
 func OpenBrowser(ctx context.Context, rawURL string) error {
 	if !strings.HasPrefix(rawURL, "http://127.0.0.1:") {

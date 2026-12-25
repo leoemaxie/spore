@@ -21,10 +21,10 @@ import (
 )
 
 type sealKeyFlags struct {
-	keyEnv        string
-	passEnv       string
-	recipient     string
-	recipientFile string
+	keyEnv         string
+	passEnv        string
+	recipients     stringListFlag
+	recipientFiles stringListFlag
 }
 
 type openKeyFlags struct {
@@ -36,8 +36,8 @@ type openKeyFlags struct {
 func registerSealKeyFlags(fs *flag.FlagSet, k *sealKeyFlags) {
 	fs.StringVar(&k.keyEnv, "key-env", "", "env var holding 32-byte hex/base64 raw key")
 	fs.StringVar(&k.passEnv, "passphrase-env", "", "env var holding encryption passphrase")
-	fs.StringVar(&k.recipient, "recipient", "", "hybrid PQ public recipient string")
-	fs.StringVar(&k.recipientFile, "recipient-file", "", "path to hybrid PQ .pub file")
+	fs.Var(&k.recipients, "recipient", "hybrid PQ public recipient string (repeatable)")
+	fs.Var(&k.recipientFiles, "recipient-file", "path to hybrid PQ .pub file (repeatable)")
 }
 
 func registerOpenKeyFlags(fs *flag.FlagSet, k *openKeyFlags) {
@@ -53,8 +53,8 @@ func sealPayload(plaintext []byte, kf sealKeyFlags, ioStreams IO) ([]byte, strin
 	if kf.keyEnv != "" {
 		return sealWithEnvKey(plaintext, kf.keyEnv, ioStreams.Getenv)
 	}
-	if kf.recipient != "" || kf.recipientFile != "" {
-		return sealWithRecipient(plaintext, kf.recipient, kf.recipientFile)
+	if len(kf.recipients) > 0 || len(kf.recipientFiles) > 0 {
+		return sealWithRecipients(plaintext, kf.recipients, kf.recipientFiles)
 	}
 	pass, err := resolveSealPassphrase(kf.passEnv, ioStreams)
 	if err != nil {
@@ -78,16 +78,8 @@ func validateSealKeyFlags(kf sealKeyFlags) error {
 	if kf.passEnv != "" {
 		modes++
 	}
-	if kf.recipient != "" || kf.recipientFile != "" {
+	if len(kf.recipients) > 0 || len(kf.recipientFiles) > 0 {
 		modes++
-	}
-	if kf.recipient != "" && kf.recipientFile != "" {
-		return newCLIError(
-			"invalid_args",
-			"cannot specify both --recipient and --recipient-file",
-			"use one recipient flag",
-			2,
-		)
 	}
 	if modes > 1 {
 		return newCLIError(
@@ -120,25 +112,47 @@ func sealWithEnvKey(
 	return sealed, "raw_key", nil
 }
 
-func sealWithRecipient(plaintext []byte, recStr, recFile string) ([]byte, string, error) {
-	raw := recStr
-	if recFile != "" {
-		b, err := os.ReadFile(recFile)
-		if err != nil {
-			return nil, "", fmt.Errorf("read recipient file %s: %w", recFile, err)
-		}
-		raw = string(b)
-	}
-	rec, err := envelope.ParseHybridRecipient(raw)
-	if err != nil {
-		return nil, "", newCLIError("invalid_recipient", err.Error(), "check recipient key", 2)
-	}
-	sealed, err := envelope.SealHybridPQ(plaintext, rec)
+func sealWithRecipients(plaintext []byte, recStrs, recFiles []string) ([]byte, string, error) {
+	recs, err := loadHybridRecipients(recStrs, recFiles)
 	if err != nil {
 		return nil, "", err
 	}
+	sealed, err := envelope.SealHybridPQMulti(plaintext, recs)
+	if err != nil {
+		return nil, "", err
+	}
+	if len(recs) > 1 {
+		return sealed, "hybrid_pq_multi", nil
+	}
 
 	return sealed, "hybrid_pq", nil
+}
+
+func loadHybridRecipients(recStrs, recFiles []string) ([]*envelope.HybridRecipient, error) {
+	rawList := make([]string, 0, len(recStrs)+len(recFiles))
+	rawList = append(rawList, recStrs...)
+	for _, f := range recFiles {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			return nil, fmt.Errorf("read recipient file %s: %w", f, err)
+		}
+		for line := range strings.SplitSeq(string(b), "\n") {
+			s := strings.TrimSpace(line)
+			if s != "" && !strings.HasPrefix(s, "#") {
+				rawList = append(rawList, s)
+			}
+		}
+	}
+	recs := make([]*envelope.HybridRecipient, 0, len(rawList))
+	for _, raw := range rawList {
+		rec, err := envelope.ParseHybridRecipient(raw)
+		if err != nil {
+			return nil, newCLIError("invalid_recipient", err.Error(), "check recipient key", 2)
+		}
+		recs = append(recs, rec)
+	}
+
+	return recs, nil
 }
 
 func decodeRawKeyEnv(envName string, getenv func(string) string) ([]byte, error) {
@@ -155,10 +169,8 @@ func decodeRawKeyEnv(envName string, getenv func(string) string) ([]byte, error)
 		return b, nil
 	}
 	for _, enc := range []*base64.Encoding{
-		base64.StdEncoding,
-		base64.RawStdEncoding,
-		base64.URLEncoding,
-		base64.RawURLEncoding,
+		base64.StdEncoding, base64.RawStdEncoding,
+		base64.URLEncoding, base64.RawURLEncoding,
 	} {
 		if b, err := enc.DecodeString(val); err == nil && len(b) == 32 {
 			return b, nil

@@ -44,8 +44,15 @@ var (
 	ErrDecryptFailed = errors.New("decryption failed: wrong key or corrupted bundle")
 )
 
-// InspectMode validates the v1 header and returns its key mode without decrypting.
+// InspectMode validates the v1/v2 header and returns its key mode without decrypting.
 func InspectMode(bundle []byte) (byte, error) {
+	if len(bundle) >= 5 && bundle[4] == FormatVersionV2 {
+		if _, _, _, _, _, err := parseV2Header(bundle); err != nil {
+			return 0, err
+		}
+
+		return ModeHybridPQ, nil
+	}
 	mode, _, _, _, _, err := parseHeader(bundle)
 	if err != nil {
 		return 0, err
@@ -112,10 +119,13 @@ func OpenPassphrase(bundle, passphrase []byte) ([]byte, error) {
 	return openWithKey(key, nonce, ct, aad)
 }
 
-// OpenHybridPQ decrypts a hybrid post-quantum sealed bundle.
+// OpenHybridPQ decrypts a hybrid post-quantum sealed bundle (v1 or v2 multi-recipient).
 func OpenHybridPQ(bundle []byte, id *HybridIdentity) ([]byte, error) {
 	if id == nil {
 		return nil, errors.New("identity must not be nil")
+	}
+	if len(bundle) >= 5 && bundle[4] == FormatVersionV2 {
+		return openHybridPQV2(bundle, id)
 	}
 	mode, params, nonce, ct, aad, err := parseHeader(bundle)
 	if err != nil {

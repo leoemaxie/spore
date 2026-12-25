@@ -21,7 +21,7 @@ const (
 	maxHeaderBytes = 16 << 10
 	maxBodyBytes   = 1 << 20
 	connReadLimit  = 10 * time.Second
-	connWriteLimit = 10 * time.Second
+	connWriteLimit = 60 * time.Second
 
 	statusOK            = 200
 	statusBadRequest    = 400

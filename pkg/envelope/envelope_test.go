@@ -97,6 +97,59 @@ func TestHybridPQRoundTripCodecAndWrongIdentity(t *testing.T) {
 	}
 }
 
+func TestHybridPQMultiRecipientRoundTripAndTamper(t *testing.T) {
+	t.Parallel()
+
+	alice, err := envelope.GenerateHybridIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := envelope.GenerateHybridIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	backup, err := envelope.GenerateHybridIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	eve, err := envelope.GenerateHybridIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	payload := []byte("MULTI_SECRET=top_secret_v2\n")
+	sealed, err := envelope.SealHybridPQMulti(payload, []*envelope.HybridRecipient{
+		alice.Recipient(), bob.Recipient(), backup.Recipient(),
+	})
+	if err != nil {
+		t.Fatalf("SealHybridPQMulti: %v", err)
+	}
+	if sealed[4] != envelope.FormatVersionV2 {
+		t.Fatalf("expected v2 header, got 0x%x", sealed[4])
+	}
+	if mode, err := envelope.InspectMode(sealed); err != nil || mode != envelope.ModeHybridPQ {
+		t.Fatalf("InspectMode got %x err=%v", mode, err)
+	}
+	for name, id := range map[string]*envelope.HybridIdentity{
+		"alice": alice, "bob": bob, "backup": backup,
+	} {
+		got, err := envelope.OpenHybridPQ(sealed, id)
+		if err != nil || !bytes.Equal(got, payload) {
+			t.Fatalf("%s failed to open multi-recipient bundle: err=%v", name, err)
+		}
+	}
+	if _, err := envelope.OpenHybridPQ(sealed, eve); !errors.Is(err, envelope.ErrDecryptFailed) {
+		t.Fatalf("expected ErrDecryptFailed for unauthorized identity, got %v", err)
+	}
+	tampered := bytes.Clone(sealed)
+	tampered[len(tampered)-1] ^= 0x01
+	if _, err := envelope.OpenHybridPQ(tampered, alice); !errors.Is(
+		err, envelope.ErrDecryptFailed,
+	) {
+		t.Fatalf("expected ErrDecryptFailed on tampered v2 ciphertext, got %v", err)
+	}
+}
+
 func TestRawKeyRoundTripAndFreezeContract(t *testing.T) {
 	t.Parallel()
 

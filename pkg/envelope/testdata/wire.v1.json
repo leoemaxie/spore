@@ -1,0 +1,7 @@
+{
+  "magic": "SPOR",
+  "version": 1,
+  "mode_passphrase": 1,
+  "mode_hybrid_pq": 2,
+  "mode_raw_key": 3
+}

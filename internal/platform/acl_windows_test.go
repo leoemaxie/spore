@@ -31,7 +31,9 @@ func TestWriteFilePrivateAtomicTightensNTFSDACL(t *testing.T) {
 	if !strings.Contains(sddl, "D:P") {
 		t.Fatalf("expected protected DACL (D:P), got %q", sddl)
 	}
-	if !strings.Contains(sddl, sidStr) {
+	hasUserACE := strings.Contains(sddl, sidStr) ||
+		(strings.HasSuffix(sidStr, "-500") && strings.Contains(sddl, ";LA)"))
+	if !hasUserACE {
 		t.Fatalf("expected current user SID %s in DACL, got %q", sidStr, sddl)
 	}
 	if strings.Contains(sddl, ";WD)") || strings.Contains(sddl, ";AU)") {

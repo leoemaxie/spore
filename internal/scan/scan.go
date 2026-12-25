@@ -30,6 +30,8 @@ const DefaultMaxFileSize int64 = 512 * 1024
 type Options struct {
 	IncludeTemplates bool
 	MaxFileSize      int64
+	Exclude          []string
+	Include          []string
 }
 
 // FoundFile holds a scanned .env file's verbatim bytes and metadata.
@@ -65,6 +67,7 @@ func Scan(root string, opts Options, emit *events.Emitter) (*Result, error) {
 	if opts.MaxFileSize <= 0 {
 		opts.MaxFileSize = DefaultMaxFileSize
 	}
+	opts.Exclude = append(loadSporeIgnore(absRoot), opts.Exclude...)
 	res := &Result{Root: absRoot}
 	repoCache := make(map[string]repoMeta)
 
@@ -99,13 +102,13 @@ func visitEntry(
 	emit *events.Emitter,
 ) error {
 	if d.IsDir() {
-		if p != absRoot && isIgnoredDir(d.Name()) {
+		if shouldSkipDir(absRoot, p, d.Name(), opts.Exclude) {
 			return filepath.SkipDir
 		}
 
 		return nil
 	}
-	if !isEnvFilename(d.Name(), opts.IncludeTemplates) {
+	if !matchesInclude(d.Name(), opts.IncludeTemplates, opts.Include) {
 		return nil
 	}
 	rel, err := filepath.Rel(absRoot, p)
@@ -113,6 +116,11 @@ func visitEntry(
 		return fmt.Errorf("relative path: %w", err)
 	}
 	posixRel := filepath.ToSlash(rel)
+	if matchesAnyGlob(posixRel, d.Name(), opts.Exclude) {
+		res.Skipped = append(res.Skipped, Skipped{RelPath: posixRel, Reason: "excluded"})
+
+		return nil
+	}
 	if d.Type()&fs.ModeSymlink != 0 {
 		res.Skipped = append(res.Skipped, Skipped{RelPath: posixRel, Reason: "symlink"})
 

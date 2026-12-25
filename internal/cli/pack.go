@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/leoemaxie/spore/internal/bundle"
 	"github.com/leoemaxie/spore/internal/platform"
@@ -18,11 +19,27 @@ import (
 
 const schemaPack = "spore.pack.v1"
 
+type stringListFlag []string
+
+func (s *stringListFlag) String() string { return strings.Join(*s, ",") }
+
+func (s *stringListFlag) Set(val string) error {
+	for part := range strings.SplitSeq(val, ",") {
+		if trimmed := strings.TrimSpace(part); trimmed != "" {
+			*s = append(*s, trimmed)
+		}
+	}
+
+	return nil
+}
+
 type packConfig struct {
 	outPath          string
 	toStdout         bool
 	includeTemplates bool
 	maxFileSize      int64
+	excludes         stringListFlag
+	includes         stringListFlag
 	keys             sealKeyFlags
 	fmt              formatFlags
 }
@@ -69,6 +86,8 @@ func parsePackArgs(args []string, errOut io.Writer) (packConfig, string, error) 
 	fs.BoolVar(&cfg.toStdout, "stdout", false, "write encrypted bundle bytes to stdout")
 	fs.BoolVar(&cfg.includeTemplates, "include-templates", false, "include .env.example templates")
 	fs.Int64Var(&cfg.maxFileSize, "max-file-size", scan.DefaultMaxFileSize, "max .env size bytes")
+	fs.Var(&cfg.excludes, "exclude", "glob pattern to exclude (repeatable or comma-separated)")
+	fs.Var(&cfg.includes, "include", "extra filename glob to include (e.g. *.tfvars)")
 	registerSealKeyFlags(fs, &cfg.keys)
 	registerFormatFlags(fs, &cfg.fmt)
 
@@ -111,6 +130,8 @@ func executePack(
 	scanRes, err := scan.Scan(root, scan.Options{
 		IncludeTemplates: cfg.includeTemplates,
 		MaxFileSize:      cfg.maxFileSize,
+		Exclude:          cfg.excludes,
+		Include:          cfg.includes,
 	}, emit)
 	if err != nil {
 		return nil, err

@@ -57,3 +57,39 @@ func TestScanGuardrailsAndGitMetadata(t *testing.T) {
 		t.Fatalf("expected 2 skipped guardrails (binary + symlink), got %+v", res.Skipped)
 	}
 }
+
+func TestScanExcludeIncludeAndSporeIgnore(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	mustWrite := func(rel, body string) {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	mustWrite(".sporeignore", "# ignore staging\nstaging/\n*.local\n")
+	mustWrite("app/.env", "A=1\n")
+	mustWrite("app/.env.local", "B=2\n")
+	mustWrite("staging/.env", "C=3\n")
+	mustWrite("infra/prod.tfvars", "token = \"abc\"\n")
+	mustWrite("skipme/.env", "D=4\n")
+
+	res, err := scan.Scan(root, scan.Options{
+		Exclude: []string{"skipme/"},
+		Include: []string{"*.tfvars"},
+	}, nil)
+	if err != nil {
+		t.Fatalf("Scan failed: %v", err)
+	}
+	if len(res.Files) != 2 {
+		t.Fatalf("expected 2 files (app/.env + infra/prod.tfvars), got %+v", res.Files)
+	}
+	if res.Files[0].RelPath != "app/.env" || res.Files[1].RelPath != "infra/prod.tfvars" {
+		t.Fatalf("unexpected scanned files: %+v", res.Files)
+	}
+}

@@ -104,8 +104,11 @@
                 </div>
                 <div class="field-group">
                   <label for="p_out">Output file</label>
-                  <input id="p_out" type="text" placeholder="dev.spore" autocomplete="off" spellcheck="false">
-                  <p class="hint">Relative paths are saved in the folder where <code>spore</code> was launched.</p>
+                  <div class="input-row">
+                    <input id="p_out" type="text" placeholder="dev.spore" autocomplete="off" spellcheck="false">
+                    <button class="btn secondary" type="button" data-browse="p_out" data-dirs="true" data-save="true">Browse</button>
+                  </div>
+                  <p class="hint">Click Browse to choose a folder, or enter a full path. Relative paths save where <code>spore</code> was launched.</p>
                 </div>
                 <label class="checkbox">
                   <input id="p_tpl" type="checkbox">

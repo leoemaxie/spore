@@ -27,7 +27,7 @@
     view: 'pack',
     authMode: { pack: 'passphrase', inspect: 'passphrase', unpack: 'passphrase' },
     lastRaw: '',
-    picker: { target: '', onlyDirs: false, cur: '', parent: '' },
+    picker: { target: '', onlyDirs: false, saveFile: false, cur: '', parent: '' },
   };
 
   const FOLDER_ICON =
@@ -306,13 +306,25 @@
     }
   }
 
-  async function openPicker(targetId, onlyDirs) {
+  async function openPicker(targetId, onlyDirs, saveFile) {
     state.picker.target = targetId;
     state.picker.onlyDirs = onlyDirs;
-    $('pk-title').textContent = onlyDirs ? 'Select folder' : 'Select file';
+    state.picker.saveFile = Boolean(saveFile);
+    const title = saveFile ? 'Select output folder' : onlyDirs ? 'Select folder' : 'Select file';
+    $('pk-title').textContent = title;
     $('pk-select').classList.toggle('hidden', !onlyDirs);
     $('picker').classList.add('open');
     await loadDir(val(targetId), true);
+  }
+
+  function joinSavePath(dir, currentVal) {
+    const sep = dir.includes('\\') ? '\\' : '/';
+    const cleaned = currentVal.trim();
+    const parts = cleaned ? cleaned.split(/[\\/]+/) : [];
+    const last = parts.length ? parts[parts.length - 1] : '';
+    const name = last || 'dev.spore';
+    const base = dir.endsWith(sep) ? dir.slice(0, -1) : dir;
+    return `${base}${sep}${name}`;
   }
 
   function closePicker() {
@@ -439,7 +451,7 @@
 
     document.querySelectorAll('[data-browse]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        openPicker(btn.dataset.browse, btn.dataset.dirs === 'true');
+        openPicker(btn.dataset.browse, btn.dataset.dirs === 'true', btn.dataset.save === 'true');
       });
     });
 
@@ -472,7 +484,10 @@
       }
     });
     $('pk-select').addEventListener('click', () => {
-      $(state.picker.target).value = state.picker.cur;
+      const target = $(state.picker.target);
+      target.value = state.picker.saveFile
+        ? joinSavePath(state.picker.cur, target.value)
+        : state.picker.cur;
       closePicker();
     });
     $('picker').addEventListener('click', (e) => {

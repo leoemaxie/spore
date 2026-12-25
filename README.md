@@ -1,12 +1,16 @@
 # spore
 
+[![CI](https://github.com/leoemaxie/spore/actions/workflows/ci.yml/badge.svg)](https://github.com/leoemaxie/spore/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/badge/Go-1.24-00ADD8?logo=go&logoColor=white)](go.mod)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Move your `.env` tree across machines in one step—preserving folder structure,
 git-repo anchors, and post-quantum confidentiality.
 
 `spore` scans a workspace for `.env*` files, seals them verbatim inside a
 single encrypted `.spore` bundle, and replants them safely on the target
 machine. Works standalone (CLI or local web UI) or as an optional companion
-invoked by `molt`.
+invoked by [`molt`](https://github.com/leoemaxie/molt).
 
 ## Security at a Glance
 
@@ -67,7 +71,7 @@ spore ui --no-open    # print authenticated URL without launching browser
 
 Set `SPORE_NO_UI=1` to disable automatic GUI launch when invoked without a terminal.
 
-## Integrating with `molt`
+## Integrating with [`molt`](https://github.com/leoemaxie/molt)
 
 ```bash
 spore pack ~/dev --stdout --key-env SPORE_KEY --json-stream
@@ -83,4 +87,4 @@ make build
 make install
 ```
 
-See `AGENTS.md`, `SECURITY.md`, and `docs/` before making changes.
+See [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md), and [docs/](docs/) before making changes.

@@ -79,6 +79,18 @@ func TestUIServerLoopbackTokenAndZeroSecretLeak(t *testing.T) {
 	if strings.Contains(inspectResp, "ui_super_secret") {
 		t.Fatal("secret leaked in inspect response")
 	}
+
+	// Browse endpoint lists directory entries without leaking secrets.
+	browseResp := postAPI(t, ctx, base+"/api/browse", srv.Token(), map[string]any{
+		"path":      src,
+		"only_dirs": false,
+	})
+	if !strings.Contains(browseResp, ".env") {
+		t.Fatalf("expected .env in browse response: %s", browseResp)
+	}
+	if strings.Contains(browseResp, "ui_super_secret") {
+		t.Fatal("secret leaked in browse response")
+	}
 }
 
 func postAPI(t *testing.T, ctx context.Context, url, token string, body any) string {

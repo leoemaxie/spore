@@ -153,6 +153,8 @@ func (s *Server) dispatchAPI(w io.Writer, req *liteReq) {
 		s.handleUnpack(w, req)
 	case "/api/keygen":
 		s.handleKeygen(w, req)
+	case "/api/browse":
+		s.handleBrowse(w, req)
 	case "/api/shutdown":
 		s.handleShutdown(w)
 	default:

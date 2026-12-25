@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>spore — local .env vault</title>
 <style>
-  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --bd:#30363d; --fg:#e6edf3; --mut:#8b949e; --acc:#58a6ff; --ok:#3fb950; --err:#f85149; }
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --bd:#30363d; --fg:#e6edf3; --mut:#8b949e; --acc:#58a6ff; }
   * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
   body { margin:0; background:var(--bg); color:var(--fg); padding:24px; }
   main { max-width:860px; margin:0 auto; }
@@ -18,11 +18,19 @@
   .card { background:var(--card); border:1px solid var(--bd); border-radius:8px; padding:18px; display:none; }
   .card.active { display:block; }
   label { display:block; font-size:0.85rem; color:var(--mut); margin:10px 0 4px; }
+  .field { display:flex; gap:6px; }
   input, select { width:100%; padding:8px 10px; background:var(--bg); color:var(--fg); border:1px solid var(--bd); border-radius:6px; }
-  .row { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  input[type=checkbox] { width:auto; margin-right:6px; }
+  .row { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; align-items:center; }
   button.primary { background:var(--acc); color:#0d1117; font-weight:600; border:none; padding:9px 16px; border-radius:6px; cursor:pointer; }
-  button.ghost { background:transparent; color:var(--mut); border:1px solid var(--bd); padding:8px 12px; border-radius:6px; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--mut); border:1px solid var(--bd); padding:8px 12px; border-radius:6px; cursor:pointer; white-space:nowrap; }
   pre { background:var(--bg); border:1px solid var(--bd); border-radius:6px; padding:12px; overflow:auto; font-size:0.82rem; max-height:320px; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; padding:16px; }
+  .modal.open { display:flex; }
+  .modal-box { background:var(--card); border:1px solid var(--bd); border-radius:8px; width:100%; max-width:600px; padding:16px; }
+  .list { max-height:280px; overflow:auto; border:1px solid var(--bd); border-radius:6px; margin:10px 0; }
+  .item { padding:7px 10px; cursor:pointer; border-bottom:1px solid var(--bd); font-size:0.86rem; }
+  .item:hover { background:var(--bg); }
 </style>
 </head>
 <body>
@@ -39,7 +47,8 @@
   </div>
 
   <section id="pack" class="card active">
-    <label>Workspace Folder</label><input id="p_src" placeholder="e.g. C:\dev or ~/dev">
+    <label>Workspace Folder</label>
+    <div class="field"><input id="p_src" placeholder="e.g. C:\dev or ~/dev"><button class="ghost" onclick="openPicker('p_src',true)">Browse</button></div>
     <label>Output Bundle (.spore)</label><input id="p_out" placeholder="e.g. dev.spore">
     <label>Passphrase (or leave blank if using Recipient)</label><input id="p_pass" type="password">
     <label>Hybrid PQ Recipient (spore-pub-v1:...)</label><input id="p_rec" placeholder="optional">
@@ -47,22 +56,29 @@
   </section>
 
   <section id="inspect" class="card">
-    <label>Bundle File (.spore)</label><input id="i_bundle" placeholder="dev.spore">
+    <label>Bundle File (.spore)</label>
+    <div class="field"><input id="i_bundle" placeholder="dev.spore"><button class="ghost" onclick="openPicker('i_bundle',false)">Browse</button></div>
     <label>Passphrase</label><input id="i_pass" type="password">
-    <label>Hybrid PQ Identity File (optional)</label><input id="i_id" placeholder="~/.spore/identity.key">
+    <label>Hybrid PQ Identity File (optional, defaults to ~/.spore/identity.key)</label>
+    <div class="field"><input id="i_id" placeholder="~/.spore/identity.key"><button class="ghost" onclick="openPicker('i_id',false)">Browse</button></div>
     <div class="row"><button class="primary" onclick="doInspect()">Inspect Metadata &amp; Keys</button></div>
   </section>
 
   <section id="unpack" class="card">
-    <label>Bundle File (.spore)</label><input id="u_bundle" placeholder="dev.spore">
-    <label>Destination Workspace</label><input id="u_dest" placeholder="e.g. C:\dev or ~/dev">
+    <label>Bundle File (.spore)</label>
+    <div class="field"><input id="u_bundle" placeholder="dev.spore"><button class="ghost" onclick="openPicker('u_bundle',false)">Browse</button></div>
+    <label>Destination Workspace</label>
+    <div class="field"><input id="u_dest" placeholder="e.g. C:\dev or ~/dev"><button class="ghost" onclick="openPicker('u_dest',true)">Browse</button></div>
     <label>Passphrase</label><input id="u_pass" type="password">
-    <label>Hybrid PQ Identity File (optional)</label><input id="u_id" placeholder="~/.spore/identity.key">
+    <label>Hybrid PQ Identity File (optional, defaults to ~/.spore/identity.key)</label>
+    <div class="field"><input id="u_id" placeholder="~/.spore/identity.key"><button class="ghost" onclick="openPicker('u_id',false)">Browse</button></div>
     <label>On Conflict</label>
     <select id="u_conf"><option value="skip">skip (safe default)</option><option value="backup">backup</option><option value="overwrite">overwrite</option></select>
     <label>Missing Git Repo</label>
-    <select id="u_miss"><option value="create">create</option><option value="skip">skip</option></select>
+    <select id="u_miss"><option value="create">create</option><option value="skip">skip</option><option value="stage">stage (encrypted pending bundle)</option></select>
+    <label>Stage Bundle Path (optional, used with stage)</label><input id="u_stage" placeholder="default: <dest>/.spore-pending.spore">
     <div class="row">
+      <label style="margin:0"><input id="u_keys" type="checkbox" checked>Key-level diff</label>
       <button class="ghost" onclick="doDiff()">Preview Diff</button>
       <button class="primary" onclick="doUnpack(false)">Unpack Now</button>
     </div>
@@ -75,30 +91,76 @@
 
   <pre id="out">Ready.</pre>
 </main>
+
+<div id="picker" class="modal">
+  <div class="modal-box">
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <strong id="pk_path">Browse</strong>
+      <div class="row" style="margin-top:0">
+        <button class="ghost" onclick="browseUp()">Up</button>
+        <button class="primary" id="pk_sel" onclick="selectCurrentDir()">Select Folder</button>
+        <button class="ghost" onclick="closePicker()">Close</button>
+      </div>
+    </div>
+    <div id="pk_list" class="list"></div>
+  </div>
+</div>
+
 <script>
 const token = new URLSearchParams(location.search).get('token') || '';
 const out = document.getElementById('out');
+let pkTarget = '', pkOnlyDirs = false, pkCur = '', pkParent = '';
 function show(id, btn) {
   document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   btn.classList.add('active');
 }
-async function post(path, body) {
-  out.textContent = 'Working...';
+async function api(path, body) {
   const res = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Spore-Token': token },
     body: JSON.stringify(body)
   });
-  const data = await res.json();
+  return res.json();
+}
+async function post(path, body) {
+  out.textContent = 'Working...';
+  const data = await api(path, body);
   out.textContent = JSON.stringify(data, null, 2);
+}
+async function openPicker(inputId, onlyDirs) {
+  pkTarget = inputId; pkOnlyDirs = onlyDirs;
+  document.getElementById('pk_sel').style.display = onlyDirs ? 'inline-block' : 'none';
+  document.getElementById('picker').classList.add('open');
+  await loadDir(v(inputId));
+}
+function closePicker() { document.getElementById('picker').classList.remove('open'); }
+function selectCurrentDir() { document.getElementById(pkTarget).value = pkCur; closePicker(); }
+function browseUp() { if (pkParent) loadDir(pkParent); }
+async function loadDir(p) {
+  const d = await api('/api/browse', { path: p, only_dirs: pkOnlyDirs });
+  if (!d.ok) { out.textContent = JSON.stringify(d, null, 2); closePicker(); return; }
+  pkCur = d.path; pkParent = d.parent || '';
+  document.getElementById('pk_path').textContent = d.path;
+  const list = document.getElementById('pk_list');
+  list.innerHTML = '';
+  (d.entries || []).forEach(e => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.textContent = (e.is_dir ? '[DIR] ' : '') + e.name;
+    div.onclick = () => {
+      if (e.is_dir) loadDir(e.path);
+      else { document.getElementById(pkTarget).value = e.path; closePicker(); }
+    };
+    list.appendChild(div);
+  });
 }
 const v = id => document.getElementById(id).value.trim();
 const doPack = () => post('/api/pack', { source_dir: v('p_src'), output_path: v('p_out'), passphrase: v('p_pass'), recipient: v('p_rec') });
 const doInspect = () => post('/api/inspect', { bundle_path: v('i_bundle'), passphrase: v('i_pass'), identity_path: v('i_id') });
-const doDiff = () => post('/api/diff', { bundle_path: v('u_bundle'), dest_dir: v('u_dest'), passphrase: v('u_pass'), identity_path: v('u_id') });
-const doUnpack = dry => post('/api/unpack', { bundle_path: v('u_bundle'), dest_dir: v('u_dest'), passphrase: v('u_pass'), identity_path: v('u_id'), on_conflict: v('u_conf'), missing_repo: v('u_miss'), dry_run: dry });
+const doDiff = () => post('/api/diff', { bundle_path: v('u_bundle'), dest_dir: v('u_dest'), passphrase: v('u_pass'), identity_path: v('u_id'), show_keys: document.getElementById('u_keys').checked });
+const doUnpack = dry => post('/api/unpack', { bundle_path: v('u_bundle'), dest_dir: v('u_dest'), passphrase: v('u_pass'), identity_path: v('u_id'), on_conflict: v('u_conf'), missing_repo: v('u_miss'), stage_out: v('u_stage'), dry_run: dry });
 const doKeygen = () => post('/api/keygen', { output_path: v('k_out') });
 const quit = () => post('/api/shutdown', {});
 </script>

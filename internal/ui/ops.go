@@ -110,24 +110,82 @@ func packAndSeal(files []scan.FoundFile, passphrase, recipient string) ([]byte, 
 }
 
 func openBundleFromReq(req openReq) (*bundle.Payload, error) {
+	payload, _, err := openBundleWithMode(req)
+
+	return payload, err
+}
+
+func openBundleWithMode(req openReq) (*bundle.Payload, byte, error) {
 	if req.BundlePath == "" {
-		return nil, errors.New("bundle_path is required")
+		return nil, 0, errors.New("bundle_path is required")
 	}
 	raw, err := os.ReadFile(req.BundlePath)
 	if err != nil {
-		return nil, fmt.Errorf("read bundle: %w", err)
+		return nil, 0, fmt.Errorf("read bundle: %w", err)
 	}
 	mode, err := envelope.InspectMode(raw)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	plain, err := decryptUIBytes(raw, mode, req)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer clear(plain)
 
-	return bundle.Unpack(plain)
+	payload, err := bundle.Unpack(plain)
+
+	return payload, mode, err
+}
+
+func writeUIStagedBundle(req openReq, mode byte, staged []bundle.InputFile) (string, error) {
+	if len(staged) == 0 || req.DryRun {
+		return "", nil
+	}
+	outPath := req.StageOut
+	if outPath == "" {
+		outPath = filepath.Join(req.DestDir, ".spore-pending.spore")
+	}
+	plain, _, err := bundle.Pack(staged)
+	if err != nil {
+		return "", err
+	}
+	defer clear(plain)
+
+	sealed, err := resealUIBytes(plain, mode, req)
+	if err != nil {
+		return "", err
+	}
+	if err := platform.WriteFilePrivateAtomic(outPath, sealed); err != nil {
+		return "", err
+	}
+
+	return outPath, nil
+}
+
+func resealUIBytes(plain []byte, mode byte, req openReq) ([]byte, error) {
+	if mode == envelope.ModeHybridPQ {
+		idPath := req.IdentityPath
+		if idPath == "" {
+			idPath = defaultUIIdentityPath()
+		}
+		idBytes, err := os.ReadFile(idPath)
+		if err != nil {
+			return nil, fmt.Errorf("read identity file: %w", err)
+		}
+		defer clear(idBytes)
+
+		id, err := envelope.ParseHybridIdentity(string(idBytes))
+		if err != nil {
+			return nil, err
+		}
+
+		return envelope.SealHybridPQ(plain, id.Recipient())
+	}
+	pass := []byte(req.Passphrase)
+	defer clear(pass)
+
+	return envelope.SealPassphrase(plain, pass)
 }
 
 func decryptUIBytes(raw []byte, mode byte, req openReq) ([]byte, error) {

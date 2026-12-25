@@ -28,6 +28,8 @@ type openReq struct {
 	IdentityPath string `json:"identity_path"`
 	OnConflict   string `json:"on_conflict"`
 	MissingRepo  string `json:"missing_repo"`
+	StageOut     string `json:"stage_out"`
+	ShowKeys     bool   `json:"show_keys"`
 	DryRun       bool   `json:"dry_run"`
 }
 
@@ -114,7 +116,7 @@ func (s *Server) handleDiff(w io.Writer, r *liteReq) {
 
 		return
 	}
-	items, err := apply.Diff(req.DestDir, payload)
+	items, err := apply.DiffWithOptions(req.DestDir, payload, req.ShowKeys)
 	if err != nil {
 		writeJSONError(w, statusInternalErr, err.Error())
 
@@ -135,7 +137,7 @@ func (s *Server) handleUnpack(w io.Writer, r *liteReq) {
 
 		return
 	}
-	payload, err := openBundleFromReq(req)
+	payload, mode, err := openBundleWithMode(req)
 	if err != nil {
 		writeJSONError(w, statusBadRequest, err.Error())
 
@@ -151,5 +153,15 @@ func (s *Server) handleUnpack(w io.Writer, r *liteReq) {
 
 		return
 	}
-	writeJSON(w, statusOK, map[string]any{"ok": true, "report": rep})
+	stagedPath, err := writeUIStagedBundle(req, mode, rep.Staged)
+	if err != nil {
+		writeJSONError(w, statusInternalErr, err.Error())
+
+		return
+	}
+	writeJSON(w, statusOK, map[string]any{
+		"ok":            true,
+		"report":        rep,
+		"staged_bundle": stagedPath,
+	})
 }

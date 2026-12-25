@@ -39,7 +39,7 @@ func WriteFilePrivateAtomic(target string, data []byte) error {
 	}
 	tmpPath := tmp.Name()
 	if err := writeSyncClose(tmp, data); err != nil {
-		_ = os.Remove(tmpPath)
+		_ = os.Remove(tmpPath) //nolint:gosec // best-effort cleanup after write error
 
 		return err
 	}

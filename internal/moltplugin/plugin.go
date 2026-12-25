@@ -7,6 +7,7 @@ package moltplugin
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -144,7 +145,12 @@ func (h *Handler) lookPath(name string) (string, error) {
 		return h.LookPath(name)
 	}
 
-	return exec.LookPath(name)
+	p, err := exec.LookPath(name)
+	if err != nil {
+		return "", fmt.Errorf("look up %s: %w", name, err)
+	}
+
+	return p, nil
 }
 
 func (h *Handler) getenv(key string) string {

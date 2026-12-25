@@ -40,7 +40,11 @@ func LaunchedWithoutTerminal() bool {
 }
 
 func enforcePrivatePermissions(path string) error {
-	return os.Chmod(path, privateFileMode)
+	if err := os.Chmod(path, privateFileMode); err != nil {
+		return fmt.Errorf("chmod %s: %w", path, err)
+	}
+
+	return nil
 }
 
 // OpenBrowser opens a local loopback URL in the system default browser.

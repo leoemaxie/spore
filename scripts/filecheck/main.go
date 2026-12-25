@@ -60,7 +60,7 @@ func run(root string) error {
 }
 
 func checkFile(path string, violations *[]string) error {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // checks repository Go source files
 	if err != nil {
 		return fmt.Errorf("read %s: %w", path, err)
 	}

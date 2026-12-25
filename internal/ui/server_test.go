@@ -22,8 +22,7 @@ import (
 func TestUIServerLoopbackTokenAndZeroSecretLeak(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 
 	if _, err := ui.Start(ctx, "0.0.0.0:0"); err == nil {
 		t.Fatal("expected non-loopback address to be rejected")
@@ -60,7 +59,7 @@ func TestUIServerLoopbackTokenAndZeroSecretLeak(t *testing.T) {
 	}
 	bundlePath := filepath.Join(t.TempDir(), "ui.spore")
 
-	packResp := postAPI(t, ctx, base+"/api/pack", srv.Token(), map[string]any{
+	packResp := postAPI(ctx, t, base+"/api/pack", srv.Token(), map[string]any{
 		"source_dir":  src,
 		"output_path": bundlePath,
 		"passphrase":  "test-passphrase-123",
@@ -69,7 +68,7 @@ func TestUIServerLoopbackTokenAndZeroSecretLeak(t *testing.T) {
 		t.Fatal("secret leaked in pack response")
 	}
 
-	inspectResp := postAPI(t, ctx, base+"/api/inspect", srv.Token(), map[string]any{
+	inspectResp := postAPI(ctx, t, base+"/api/inspect", srv.Token(), map[string]any{
 		"bundle_path": bundlePath,
 		"passphrase":  "test-passphrase-123",
 	})
@@ -81,7 +80,7 @@ func TestUIServerLoopbackTokenAndZeroSecretLeak(t *testing.T) {
 	}
 
 	// Browse endpoint lists directory entries without leaking secrets.
-	browseResp := postAPI(t, ctx, base+"/api/browse", srv.Token(), map[string]any{
+	browseResp := postAPI(ctx, t, base+"/api/browse", srv.Token(), map[string]any{
 		"path":      src,
 		"only_dirs": false,
 	})
@@ -94,7 +93,7 @@ func TestUIServerLoopbackTokenAndZeroSecretLeak(t *testing.T) {
 
 	// Browsing a file path or a nonexistent partial path resolves to the nearest existing folder.
 	for _, typed := range []string{envFile, filepath.Join(src, "does-not-exist.spore")} {
-		resp := postAPI(t, ctx, base+"/api/browse", srv.Token(), map[string]any{
+		resp := postAPI(ctx, t, base+"/api/browse", srv.Token(), map[string]any{
 			"path":      typed,
 			"only_dirs": false,
 		})
@@ -104,7 +103,7 @@ func TestUIServerLoopbackTokenAndZeroSecretLeak(t *testing.T) {
 	}
 }
 
-func postAPI(t *testing.T, ctx context.Context, url, token string, body any) string {
+func postAPI(ctx context.Context, t *testing.T, url, token string, body any) string {
 	t.Helper()
 	b, err := json.Marshal(body)
 	if err != nil {

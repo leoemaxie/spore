@@ -84,16 +84,22 @@ func parseEnvKeyHash(line string) (string, [32]byte, bool) {
 }
 
 func isValidKeyName(name string) bool {
-	if name == "" {
+	if name == "" || !isKeyStartChar(rune(name[0])) {
 		return false
 	}
-	for i, r := range name {
-		isLetter := (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || r == '_'
-		isDigit := r >= '0' && r <= '9'
-		if (i == 0 && !isLetter) || (!isLetter && !isDigit) {
+	for _, r := range name {
+		if !isKeyStartChar(r) && !isKeyDigit(r) {
 			return false
 		}
 	}
 
 	return true
+}
+
+func isKeyStartChar(r rune) bool {
+	return (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || r == '_'
+}
+
+func isKeyDigit(r rune) bool {
+	return r >= '0' && r <= '9'
 }

@@ -127,19 +127,22 @@ func parseEnvKeyLine(line string) (string, bool) {
 }
 
 func isValidEnvName(name string) bool {
-	if name == "" {
+	if name == "" || !isEnvStartChar(rune(name[0])) {
 		return false
 	}
-	for i, r := range name {
-		isLetter := (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || r == '_'
-		isDigit := r >= '0' && r <= '9'
-		if i == 0 && !isLetter {
-			return false
-		}
-		if !isLetter && !isDigit {
+	for _, r := range name {
+		if !isEnvStartChar(r) && !isEnvDigit(r) {
 			return false
 		}
 	}
 
 	return true
+}
+
+func isEnvStartChar(r rune) bool {
+	return (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') || r == '_'
+}
+
+func isEnvDigit(r rune) bool {
+	return r >= '0' && r <= '9'
 }

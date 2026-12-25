@@ -23,8 +23,11 @@ import (
 type ConflictPolicy string
 
 const (
-	ConflictSkip      ConflictPolicy = "skip"
-	ConflictBackup    ConflictPolicy = "backup"
+	// ConflictSkip keeps existing destination files untouched.
+	ConflictSkip ConflictPolicy = "skip"
+	// ConflictBackup saves existing files before replacing them.
+	ConflictBackup ConflictPolicy = "backup"
+	// ConflictOverwrite replaces existing files in place.
 	ConflictOverwrite ConflictPolicy = "overwrite"
 )
 
@@ -32,18 +35,25 @@ const (
 type MissingRepoPolicy string
 
 const (
+	// MissingRepoCreate creates missing repository directories at the relative path.
 	MissingRepoCreate MissingRepoPolicy = "create"
-	MissingRepoSkip   MissingRepoPolicy = "skip"
-	MissingRepoStage  MissingRepoPolicy = "stage"
+	// MissingRepoSkip leaves files for uncloned repositories unwritten.
+	MissingRepoSkip MissingRepoPolicy = "skip"
+	// MissingRepoStage stages files for uncloned repositories in a pending bundle.
+	MissingRepoStage MissingRepoPolicy = "stage"
 )
 
 // DiffStatus classifies one bundle entry relative to the destination workspace.
 type DiffStatus string
 
 const (
-	StatusNew         DiffStatus = "new"
-	StatusUnchanged   DiffStatus = "unchanged"
-	StatusConflict    DiffStatus = "conflict"
+	// StatusNew indicates the target file does not yet exist on disk.
+	StatusNew DiffStatus = "new"
+	// StatusUnchanged indicates disk contents match the bundle byte-for-byte.
+	StatusUnchanged DiffStatus = "unchanged"
+	// StatusConflict indicates disk contents differ from the bundle.
+	StatusConflict DiffStatus = "conflict"
+	// StatusMissingRepo indicates the entry's git remote is not cloned locally.
 	StatusMissingRepo DiffStatus = "missing_repo"
 )
 

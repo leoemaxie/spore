@@ -76,7 +76,12 @@ func TestApplyIdempotencyPermissionsAndConflicts(t *testing.T) {
 	}
 
 	// Backup policy preserves old file and writes new file.
-	repBak, err := apply.Apply(dest, payloadV2, apply.Options{OnConflict: apply.ConflictBackup}, nil)
+	repBak, err := apply.Apply(
+		dest,
+		payloadV2,
+		apply.Options{OnConflict: apply.ConflictBackup},
+		nil,
+	)
 	if err != nil || len(repBak.BackedUp) != 1 || len(repBak.Written) != 1 {
 		t.Fatalf("expected backup+write, got rep=%+v err=%v", repBak, err)
 	}
@@ -143,7 +148,10 @@ func TestDiffWithKeysNoSecretLeak(t *testing.T) {
 		t.Fatalf("unexpected key diff: %+v", kd)
 	}
 	b, _ := json.Marshal(items)
-	for _, secret := range []string{"keep_me", "old_secret_val", "new_secret_val", "bye_secret", "fresh_secret"} {
+	secrets := []string{
+		"keep_me", "old_secret_val", "new_secret_val", "bye_secret", "fresh_secret",
+	}
+	for _, secret := range secrets {
 		if strings.Contains(string(b), secret) {
 			t.Fatalf("secret %q leaked in diff JSON", secret)
 		}

@@ -70,7 +70,7 @@ func (e *Emitter) Emit(eventType string, data any) {
 		Type:   eventType,
 		Data:   data,
 	}
-	_ = writeJSONLine(e.w, ev)
+	_ = writeJSONLine(e.w, ev) //nolint:gosec // event streaming is best-effort
 }
 
 // WriteResult writes a successful command result envelope to w.

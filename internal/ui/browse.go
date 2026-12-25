@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 package ui
 
 import (
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -65,7 +66,7 @@ func resolveBrowseDir(raw string) (string, error) {
 	}
 	abs, err := filepath.Abs(target)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("resolve browse path: %w", err)
 	}
 
 	return nearestExistingDir(abs)
@@ -88,10 +89,20 @@ func expandHomePrefix(p string) string {
 
 func fallbackHomeDir() (string, error) {
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Abs(home)
+		abs, absErr := filepath.Abs(home)
+		if absErr != nil {
+			return "", fmt.Errorf("resolve home dir: %w", absErr)
+		}
+
+		return abs, nil
 	}
 
-	return filepath.Abs(".")
+	abs, err := filepath.Abs(".")
+	if err != nil {
+		return "", fmt.Errorf("resolve working dir: %w", err)
+	}
+
+	return abs, nil
 }
 
 func nearestExistingDir(abs string) (string, error) {
@@ -112,7 +123,7 @@ func nearestExistingDir(abs string) (string, error) {
 func listBrowseEntries(dir string, onlyDirs bool) ([]browseEntry, error) {
 	rawEntries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read dir: %w", err)
 	}
 	out := make([]browseEntry, 0, len(rawEntries))
 	for _, de := range rawEntries {

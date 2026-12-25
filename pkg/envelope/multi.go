@@ -104,7 +104,7 @@ func sealV2WithDEK(count int, slots, dek, plaintext []byte) ([]byte, error) {
 	copy(aad[0:4], Magic)
 	aad[4] = FormatVersionV2
 	aad[5] = ModeHybridPQ
-	binary.BigEndian.PutUint16(aad[6:8], uint16(count))
+	binary.BigEndian.PutUint16(aad[6:8], uint16(count)) //nolint:gosec // bounded count
 	copy(aad[8:8+len(slots)], slots)
 	copy(aad[8+len(slots):], nonce)
 

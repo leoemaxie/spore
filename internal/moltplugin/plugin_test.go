@@ -33,7 +33,7 @@ func testHandler(env map[string]string, hasCLI bool) *Handler {
 	}
 }
 
-func writeFakeBundle(t *testing.T, home, name string, data []byte) string {
+func writeFakeBundle(t *testing.T, home, name string, data []byte) {
 	t.Helper()
 	dir := filepath.Join(home, ".spore")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -43,8 +43,6 @@ func writeFakeBundle(t *testing.T, home, name string, data []byte) string {
 	if err := os.WriteFile(p, data, 0o600); err != nil {
 		t.Fatalf("write bundle: %v", err)
 	}
-
-	return p
 }
 
 func TestServeDescribeAndDetect(t *testing.T) {
@@ -184,7 +182,9 @@ func TestPlanModes(t *testing.T) {
 		if a.Type != "exec" || a.Status != "pending" {
 			t.Fatalf("expected pending exec, got %+v", a)
 		}
-		if !slices.Contains(a.Requires, "spore") || !slices.Contains(a.Command, "--missing-repo=stage") {
+		hasSpore := slices.Contains(a.Requires, "spore")
+		hasStage := slices.Contains(a.Command, "--missing-repo=stage")
+		if !hasSpore || !hasStage {
 			t.Fatalf("unexpected command/requires: %+v", a)
 		}
 	})
@@ -221,7 +221,8 @@ func TestDoctorFindings(t *testing.T) {
 		t.Fatalf("expected 3 findings (cli, sha256, missing), got %d: %+v", len(findings), findings)
 	}
 	rules := []string{findings[0].Rule, findings[1].Rule, findings[2].Rule}
-	for _, want := range []string{"spore.missing_cli", "spore.sha256_mismatch", "spore.missing_bundle"} {
+	wantRules := []string{"spore.missing_cli", "spore.sha256_mismatch", "spore.missing_bundle"}
+	for _, want := range wantRules {
 		if !slices.Contains(rules, want) {
 			t.Fatalf("missing expected rule %q in %v", want, rules)
 		}

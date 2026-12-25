@@ -72,6 +72,13 @@ func dispatch(ctx context.Context, cmd string, rest []string, ioStreams IO) int 
 		return runKeygen(rest, ioStreams)
 	case "ui", "gui":
 		return runUI(ctx, rest, ioStreams)
+	default:
+		return dispatchMeta(cmd, ioStreams)
+	}
+}
+
+func dispatchMeta(cmd string, ioStreams IO) int {
+	switch cmd {
 	case "version", "-v", "--version":
 		_, _ = fmt.Fprintf(ioStreams.Stdout, "spore %s (%s)\n", Version, Commit)
 

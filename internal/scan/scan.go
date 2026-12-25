@@ -79,7 +79,7 @@ func Scan(root string, opts Options, emit *events.Emitter) (*Result, error) {
 		return visitEntry(absRoot, p, d, opts, repoCache, res, emit)
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("scan workspace: %w", err)
 	}
 	sort.Slice(res.Files, func(i, j int) bool {
 		return res.Files[i].RelPath < res.Files[j].RelPath

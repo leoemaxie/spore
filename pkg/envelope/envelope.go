@@ -17,15 +17,18 @@ import (
 )
 
 const (
-	// Magic and FormatVersion identify the frozen SPOR v1 wire format.
-	Magic          = "SPOR"
+	// Magic identifies the frozen SPOR wire format header prefix.
+	Magic = "SPOR"
+	// FormatVersion identifies the frozen SPOR v1 wire format.
 	FormatVersion  = byte(0x01)
 	headerPrefixSz = 4 + 1 + 1 + 2
 
-	// Supported key modes in the SPOR v1 wire header.
+	// ModePassphrase seals payloads with Argon2id + XChaCha20-Poly1305.
 	ModePassphrase byte = 0x01
-	ModeHybridPQ   byte = 0x02
-	ModeRawKey     byte = 0x03
+	// ModeHybridPQ seals payloads with X25519 + ML-KEM-768 hybrid encryption.
+	ModeHybridPQ byte = 0x02
+	// ModeRawKey seals payloads with a caller-supplied 32-byte ephemeral key.
+	ModeRawKey byte = 0x03
 
 	argonSaltLen    = 16
 	argonParamLen   = argonSaltLen + 4 + 4 + 1
@@ -193,7 +196,7 @@ func buildHeader(mode byte, params, nonce []byte) []byte {
 	copy(hdr[0:4], Magic)
 	hdr[4] = FormatVersion
 	hdr[5] = mode
-	binary.BigEndian.PutUint16(hdr[6:8], uint16(len(params)))
+	binary.BigEndian.PutUint16(hdr[6:8], uint16(len(params))) //nolint:gosec // bounded len
 	copy(hdr[8:8+len(params)], params)
 	copy(hdr[8+len(params):], nonce)
 

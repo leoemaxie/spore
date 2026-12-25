@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -54,25 +55,7 @@ func IndexRepos(root string) (map[string]string, error) {
 		return index, nil
 	}
 	err = filepath.WalkDir(absRoot, func(p string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return nil
-		}
-		if d.Type()&fs.ModeSymlink != 0 {
-			return nil
-		}
-		if !d.IsDir() {
-			return nil
-		}
-		if shouldSkipIndexDir(d.Name()) {
-			return filepath.SkipDir
-		}
-		if remote := ReadOriginRemote(filepath.Join(p, ".git")); remote != "" {
-			if _, exists := index[remote]; !exists {
-				index[remote] = p
-			}
-		}
-
-		return nil
+		return visitRepoDir(p, d, walkErr, index)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("index git repos: %w", err)
@@ -81,14 +64,33 @@ func IndexRepos(root string) (map[string]string, error) {
 	return index, nil
 }
 
+func visitRepoDir(p string, d fs.DirEntry, walkErr error, index map[string]string) error {
+	if walkErr != nil {
+		return nil //nolint:nilerr // unreadable subtrees are skipped during repo indexing
+	}
+	if d.Type()&fs.ModeSymlink != 0 || !d.IsDir() {
+		return nil
+	}
+	if shouldSkipIndexDir(d.Name()) {
+		return filepath.SkipDir
+	}
+	if remote := ReadOriginRemote(filepath.Join(p, ".git")); remote != "" {
+		if _, exists := index[remote]; !exists {
+			index[remote] = p
+		}
+	}
+
+	return nil
+}
+
 // ReadOriginRemote parses .git/config and returns the canonical origin URL.
 func ReadOriginRemote(gitDir string) string {
 	cfgPath := filepath.Join(gitDir, "config")
-	f, err := os.Open(cfgPath)
+	f, err := os.Open(cfgPath) //nolint:gosec // reads .git/config inside walked workspace
 	if err != nil {
 		return ""
 	}
-	defer func() { _ = f.Close() }()
+	defer func() { _ = f.Close() }() //nolint:gosec // read-only file close
 
 	inOrigin := false
 	sc := bufio.NewScanner(f)
@@ -131,10 +133,8 @@ func safeJoin(destRoot, baseDir, posixRel string) (string, error) {
 	if posixRel == "" || strings.HasPrefix(posixRel, "/") || strings.Contains(posixRel, `\`) {
 		return "", ErrPathEscape
 	}
-	for _, seg := range strings.Split(posixRel, "/") {
-		if seg == ".." {
-			return "", ErrPathEscape
-		}
+	if slices.Contains(strings.Split(posixRel, "/"), "..") {
+		return "", ErrPathEscape
 	}
 	cleanRel := path.Clean("/" + posixRel)
 	if cleanRel == "/" {

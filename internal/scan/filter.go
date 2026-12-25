@@ -14,7 +14,7 @@ import (
 )
 
 func loadSporeIgnore(root string) []string {
-	f, err := os.Open(filepath.Join(root, ".sporeignore"))
+	f, err := os.Open(filepath.Join(root, ".sporeignore")) //nolint:gosec // user ignore file
 	if err != nil {
 		return nil
 	}
@@ -83,8 +83,7 @@ func matchesAnyGlob(posixRel, baseName string, patterns []string) bool {
 }
 
 func matchSinglePattern(posixRel, baseName, pat string) bool {
-	if strings.HasSuffix(pat, "/") {
-		dirPat := strings.TrimSuffix(pat, "/")
+	if dirPat, ok := strings.CutSuffix(pat, "/"); ok {
 		if posixRel == dirPat || strings.HasPrefix(posixRel, dirPat+"/") {
 			return true
 		}

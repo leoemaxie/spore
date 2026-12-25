@@ -41,7 +41,7 @@ func TestEndToEndHybridPackInspectDiffUnpack(t *testing.T) {
 
 	// 1. keygen
 	idPath := filepath.Join(keysDir, "identity.key")
-	out, errOut, code := runCLI(ctx, []string{"keygen", "-o", idPath, "--json"}, nil, nil)
+	out, errOut, code := runCLI(ctx, []string{"keygen", "-o", idPath, "--json"})
 	if code != 0 {
 		t.Fatalf("keygen failed (%d): %s %s", code, out, errOut)
 	}
@@ -51,7 +51,7 @@ func TestEndToEndHybridPackInspectDiffUnpack(t *testing.T) {
 	bundlePath := filepath.Join(keysDir, "dev.spore")
 	out, errOut, code = runCLI(ctx, []string{
 		"pack", src, "-o", bundlePath, "--recipient-file", idPath + ".pub", "--json",
-	}, nil, nil)
+	})
 	if code != 0 {
 		t.Fatalf("pack failed (%d): %s %s", code, out, errOut)
 	}
@@ -61,7 +61,7 @@ func TestEndToEndHybridPackInspectDiffUnpack(t *testing.T) {
 	// 3. inspect --keys
 	out, errOut, code = runCLI(ctx, []string{
 		"inspect", bundlePath, "--identity", idPath, "--keys", "--json",
-	}, nil, nil)
+	})
 	if code != 0 {
 		t.Fatalf("inspect failed (%d): %s %s", code, out, errOut)
 	}
@@ -74,7 +74,7 @@ func TestEndToEndHybridPackInspectDiffUnpack(t *testing.T) {
 	// 4. diff before unpack
 	out, errOut, code = runCLI(ctx, []string{
 		"diff", bundlePath, "--dest", dest, "--identity", idPath, "--json",
-	}, nil, nil)
+	})
 	if code != 0 {
 		t.Fatalf("diff failed (%d): %s %s", code, out, errOut)
 	}
@@ -86,7 +86,7 @@ func TestEndToEndHybridPackInspectDiffUnpack(t *testing.T) {
 	// 5. unpack and verify verbatim bytes
 	out, errOut, code = runCLI(ctx, []string{
 		"verify", bundlePath, "--identity", idPath, "--json",
-	}, nil, nil)
+	})
 	if code != 0 {
 		t.Fatalf("verify failed (%d): %s %s", code, out, errOut)
 	}
@@ -103,13 +103,14 @@ func TestEndToEndHybridPackInspectDiffUnpack(t *testing.T) {
 	if err := os.WriteFile(badPath, tampered, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, badCode := runCLI(ctx, []string{"verify", badPath, "--identity", idPath}, nil, nil); badCode == 0 {
+	badArgs := []string{"verify", badPath, "--identity", idPath}
+	if _, _, badCode := runCLI(ctx, badArgs); badCode == 0 {
 		t.Fatal("expected tampered bundle verify to fail")
 	}
 
 	out, errOut, code = runCLI(ctx, []string{
 		"unpack", bundlePath, "--dest", dest, "--identity", idPath, "--json",
-	}, nil, nil)
+	})
 	if code != 0 {
 		t.Fatalf("unpack failed (%d): %s %s", code, out, errOut)
 	}
@@ -173,18 +174,11 @@ func TestMoltStdoutStdinKeyEnvAndJSONStream(t *testing.T) {
 	}
 }
 
-func runCLI(
-	ctx context.Context,
-	args []string,
-	stdin []byte,
-	env map[string]string,
-) (string, string, int) {
+func runCLI(ctx context.Context, args []string) (string, string, int) {
 	var stdout, stderr bytes.Buffer
 	code := cli.Run(ctx, args, cli.IO{
-		Stdin:  bytes.NewReader(stdin),
 		Stdout: &stdout,
 		Stderr: &stderr,
-		Getenv: func(k string) string { return env[k] },
 	})
 
 	return stdout.String(), stderr.String(), code

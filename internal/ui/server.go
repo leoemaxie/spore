@@ -121,9 +121,7 @@ func (s *Server) watchShutdown(ctx context.Context) {
 }
 
 func (s *Server) dispatch(w io.Writer, req *liteReq) {
-	if req.method == "GET" && req.path == "/" {
-		s.handleIndex(w, req)
-
+	if req.method == "GET" && s.serveStatic(w, req) {
 		return
 	}
 	if req.method != "POST" || !strings.HasPrefix(req.path, "/api/") {
@@ -160,15 +158,6 @@ func (s *Server) dispatchAPI(w io.Writer, req *liteReq) {
 	default:
 		writeJSONError(w, statusNotFound, "unknown endpoint")
 	}
-}
-
-func (s *Server) handleIndex(w io.Writer, req *liteReq) {
-	if !s.validToken(req.queryParam("token")) {
-		writeLiteError(w, statusForbidden, "invalid or missing session token")
-
-		return
-	}
-	writeLiteResponse(w, statusOK, "text/html; charset=utf-8", indexHTML)
 }
 
 func (s *Server) validToken(got string) bool {

@@ -358,7 +358,46 @@
     }
   }
 
+  const THEME_KEY = 'spore-theme';
+
+  function applyTheme(theme) {
+    const next = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    const isLight = next === 'light';
+    $('theme-icon-sun').classList.toggle('hidden', isLight);
+    $('theme-icon-moon').classList.toggle('hidden', !isLight);
+    $('theme-label').textContent = isLight ? 'Dark theme' : 'Light theme';
+  }
+
+  function initTheme() {
+    let saved = '';
+    try {
+      saved = localStorage.getItem(THEME_KEY) || '';
+    } catch {
+      saved = '';
+    }
+    if (saved === 'light' || saved === 'dark') {
+      applyTheme(saved);
+      return;
+    }
+    const prefersLight = window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: light)').matches;
+    applyTheme(prefersLight ? 'light' : 'dark');
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') || 'dark';
+    const next = current === 'light' ? 'dark' : 'light';
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Ignore storage errors in restricted browsing contexts.
+    }
+  }
+
   function bindEvents() {
+    $('btn-theme').addEventListener('click', toggleTheme);
     document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
@@ -500,5 +539,6 @@
     });
   }
 
+  initTheme();
   bindEvents();
 })();

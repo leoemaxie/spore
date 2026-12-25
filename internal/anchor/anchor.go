@@ -128,7 +128,7 @@ func CanonicalRemote(raw string) string {
 }
 
 func safeJoin(destRoot, baseDir, posixRel string) (string, error) {
-	if posixRel == "" || strings.HasPrefix(posixRel, "/") || strings.Contains(posixRel, "\") {
+	if posixRel == "" || strings.HasPrefix(posixRel, "/") || strings.Contains(posixRel, `\`) {
 		return "", ErrPathEscape
 	}
 	for _, seg := range strings.Split(posixRel, "/") {

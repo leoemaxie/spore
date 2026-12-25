@@ -27,15 +27,11 @@ func TestScanGuardrailsAndGitMetadata(t *testing.T) {
 		}
 	}
 
-	mustWrite("repo/.git/config", []byte("[remote "origin"]
-	url = https://github.com/acme/web.git
-"))
-	mustWrite("repo/apps/api/.env", []byte("DB_PASS=secret1
-"))
-	mustWrite("repo/apps/api/.env.example", []byte("DB_PASS=
-"))
-	mustWrite("repo/node_modules/pkg/.env", []byte("IGNORED=1
-"))
+	gitCfg := "[remote \"origin\"]\n\turl = https://github.com/acme/web.git\n"
+	mustWrite("repo/.git/config", []byte(gitCfg))
+	mustWrite("repo/apps/api/.env", []byte("DB_PASS=secret1\n"))
+	mustWrite("repo/apps/api/.env.example", []byte("DB_PASS=\n"))
+	mustWrite("repo/node_modules/pkg/.env", []byte("IGNORED=1\n"))
 	mustWrite("misc/.env.bin", []byte{0x00, 0x01, 0x02})
 
 	linkTarget := filepath.Join(root, "repo", "apps", "api", ".env")

@@ -15,11 +15,7 @@ import (
 func TestBundlePreservesVerbatimBytes(t *testing.T) {
 	t.Parallel()
 
-	raw := []byte("# keep comments
-export TOKEN='a=b=c'
-KEY="line1
-line2"
-")
+	raw := []byte("# keep comments\nexport TOKEN='a=b=c'\nKEY=\"line1\nline2\"\n")
 	packed, m, err := bundle.Pack([]bundle.InputFile{
 		{
 			RelPath:    "apps/api/.env",
@@ -41,8 +37,6 @@ line2"
 	}
 	got := unpacked.Blobs[unpacked.Manifest.Files[0].BlobPath]
 	if !bytes.Equal(got, raw) {
-		t.Fatalf("verbatim mismatch:
-got:  %q
-want: %q", got, raw)
+		t.Fatalf("verbatim mismatch:\ngot:  %q\nwant: %q", got, raw)
 	}
 }

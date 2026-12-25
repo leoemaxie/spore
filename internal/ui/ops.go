@@ -133,7 +133,11 @@ func openBundleFromReq(req openReq) (*bundle.Payload, error) {
 func decryptUIBytes(raw []byte, mode byte, req openReq) ([]byte, error) {
 	switch mode {
 	case envelope.ModeHybridPQ:
-		idBytes, err := os.ReadFile(req.IdentityPath)
+		idPath := req.IdentityPath
+		if idPath == "" {
+			idPath = defaultUIIdentityPath()
+		}
+		idBytes, err := os.ReadFile(idPath)
 		if err != nil {
 			return nil, fmt.Errorf("read identity file: %w", err)
 		}
@@ -153,4 +157,17 @@ func decryptUIBytes(raw []byte, mode byte, req openReq) ([]byte, error) {
 	default:
 		return nil, errors.New("unsupported key mode for web UI")
 	}
+}
+
+func defaultUIIdentityPath() string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return ""
+	}
+	cand := filepath.Join(home, ".spore", "identity.key")
+	if info, err := os.Stat(cand); err == nil && !info.IsDir() {
+		return cand
+	}
+
+	return ""
 }

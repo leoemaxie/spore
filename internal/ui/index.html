@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>spore — local .env vault</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --bd:#30363d; --fg:#e6edf3; --mut:#8b949e; --acc:#58a6ff; --ok:#3fb950; --err:#f85149; }
+  * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--fg); padding:24px; }
+  main { max-width:860px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  h1 { margin:0; font-size:1.35rem; }
+  .sub { color:var(--mut); font-size:0.85rem; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .tab { background:var(--card); color:var(--fg); border:1px solid var(--bd); padding:8px 14px; border-radius:6px; cursor:pointer; }
+  .tab.active { border-color:var(--acc); color:var(--acc); }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:8px; padding:18px; display:none; }
+  .card.active { display:block; }
+  label { display:block; font-size:0.85rem; color:var(--mut); margin:10px 0 4px; }
+  input, select { width:100%; padding:8px 10px; background:var(--bg); color:var(--fg); border:1px solid var(--bd); border-radius:6px; }
+  .row { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  button.primary { background:var(--acc); color:#0d1117; font-weight:600; border:none; padding:9px 16px; border-radius:6px; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--mut); border:1px solid var(--bd); padding:8px 12px; border-radius:6px; cursor:pointer; }
+  pre { background:var(--bg); border:1px solid var(--bd); border-radius:6px; padding:12px; overflow:auto; font-size:0.82rem; max-height:320px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>spore</h1><div class="sub">Post-quantum .env migration — secret values never leave memory or appear in output.</div></div>
+    <button class="ghost" onclick="quit()">Quit UI</button>
+  </header>
+  <div class="tabs">
+    <button class="tab active" onclick="show('pack',this)">Pack</button>
+    <button class="tab" onclick="show('inspect',this)">Inspect</button>
+    <button class="tab" onclick="show('unpack',this)">Diff &amp; Unpack</button>
+    <button class="tab" onclick="show('keygen',this)">Keygen</button>
+  </div>
+
+  <section id="pack" class="card active">
+    <label>Workspace Folder</label><input id="p_src" placeholder="e.g. C:\dev or ~/dev">
+    <label>Output Bundle (.spore)</label><input id="p_out" placeholder="e.g. dev.spore">
+    <label>Passphrase (or leave blank if using Recipient)</label><input id="p_pass" type="password">
+    <label>Hybrid PQ Recipient (spore-pub-v1:...)</label><input id="p_rec" placeholder="optional">
+    <div class="row"><button class="primary" onclick="doPack()">Pack Bundle</button></div>
+  </section>
+
+  <section id="inspect" class="card">
+    <label>Bundle File (.spore)</label><input id="i_bundle" placeholder="dev.spore">
+    <label>Passphrase</label><input id="i_pass" type="password">
+    <label>Hybrid PQ Identity File (optional)</label><input id="i_id" placeholder="~/.spore/identity.key">
+    <div class="row"><button class="primary" onclick="doInspect()">Inspect Metadata &amp; Keys</button></div>
+  </section>
+
+  <section id="unpack" class="card">
+    <label>Bundle File (.spore)</label><input id="u_bundle" placeholder="dev.spore">
+    <label>Destination Workspace</label><input id="u_dest" placeholder="e.g. C:\dev or ~/dev">
+    <label>Passphrase</label><input id="u_pass" type="password">
+    <label>Hybrid PQ Identity File (optional)</label><input id="u_id" placeholder="~/.spore/identity.key">
+    <label>On Conflict</label>
+    <select id="u_conf"><option value="skip">skip (safe default)</option><option value="backup">backup</option><option value="overwrite">overwrite</option></select>
+    <label>Missing Git Repo</label>
+    <select id="u_miss"><option value="create">create</option><option value="skip">skip</option></select>
+    <div class="row">
+      <button class="ghost" onclick="doDiff()">Preview Diff</button>
+      <button class="primary" onclick="doUnpack(false)">Unpack Now</button>
+    </div>
+  </section>
+
+  <section id="keygen" class="card">
+    <label>Output Private Identity Path</label><input id="k_out" placeholder="e.g. ~/.spore/identity.key">
+    <div class="row"><button class="primary" onclick="doKeygen()">Generate X25519 + ML-KEM-768 Keypair</button></div>
+  </section>
+
+  <pre id="out">Ready.</pre>
+</main>
+<script>
+const token = new URLSearchParams(location.search).get('token') || '';
+const out = document.getElementById('out');
+function show(id, btn) {
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+async function post(path, body) {
+  out.textContent = 'Working...';
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Spore-Token': token },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  out.textContent = JSON.stringify(data, null, 2);
+}
+const v = id => document.getElementById(id).value.trim();
+const doPack = () => post('/api/pack', { source_dir: v('p_src'), output_path: v('p_out'), passphrase: v('p_pass'), recipient: v('p_rec') });
+const doInspect = () => post('/api/inspect', { bundle_path: v('i_bundle'), passphrase: v('i_pass'), identity_path: v('i_id') });
+const doDiff = () => post('/api/diff', { bundle_path: v('u_bundle'), dest_dir: v('u_dest'), passphrase: v('u_pass'), identity_path: v('u_id') });
+const doUnpack = dry => post('/api/unpack', { bundle_path: v('u_bundle'), dest_dir: v('u_dest'), passphrase: v('u_pass'), identity_path: v('u_id'), on_conflict: v('u_conf'), missing_repo: v('u_miss'), dry_run: dry });
+const doKeygen = () => post('/api/keygen', { output_path: v('k_out') });
+const quit = () => post('/api/shutdown', {});
+</script>
+</body>
+</html>

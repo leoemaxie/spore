@@ -38,9 +38,7 @@ func TestResolveGitPriorityAndPathEscapeRejection(t *testing.T) {
 	if err := os.MkdirAll(gitDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cfg := "[remote "origin"]
-	url = git@github.com:leoemaxie/api.git
-"
+	cfg := "[remote \"origin\"]\n\turl = git@github.com:leoemaxie/api.git\n"
 	if err := os.WriteFile(filepath.Join(gitDir, "config"), []byte(cfg), 0o600); err != nil {
 		t.Fatal(err)
 	}

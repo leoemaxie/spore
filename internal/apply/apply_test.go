@@ -7,10 +7,12 @@ package apply_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/leoemaxie/spore/internal/apply"
@@ -22,10 +24,8 @@ func TestApplyIdempotencyPermissionsAndConflicts(t *testing.T) {
 	t.Parallel()
 
 	dest := t.TempDir()
-	secretV1 := []byte("API_KEY=v1_secret
-")
-	secretV2 := []byte("API_KEY=v2_secret
-")
+	secretV1 := []byte("API_KEY=v1_secret\n")
+	secretV2 := []byte("API_KEY=v2_secret\n")
 
 	rawV1, _, err := bundle.Pack([]bundle.InputFile{{RelPath: "svc/.env", Data: secretV1}})
 	if err != nil {
@@ -101,8 +101,7 @@ func TestApplyRejectsSymlinkTarget(t *testing.T) {
 		t.Skipf("symlink unsupported: %v", err)
 	}
 
-	raw, _, err := bundle.Pack([]bundle.InputFile{{RelPath: ".env", Data: []byte("X=1
-")}})
+	raw, _, err := bundle.Pack([]bundle.InputFile{{RelPath: ".env", Data: []byte("X=1\n")}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,5 +112,40 @@ func TestApplyRejectsSymlinkTarget(t *testing.T) {
 	_, err = apply.Apply(dest, p, apply.Options{OnConflict: apply.ConflictOverwrite}, nil)
 	if !errors.Is(err, platform.ErrSymlinkTarget) {
 		t.Fatalf("expected ErrSymlinkTarget, got %v", err)
+	}
+}
+
+func TestDiffWithKeysNoSecretLeak(t *testing.T) {
+	t.Parallel()
+
+	dest := t.TempDir()
+	diskEnv := []byte("SAME=keep_me\nCHANGED=old_secret_val\nREMOVED=bye_secret\n")
+	if err := os.WriteFile(filepath.Join(dest, ".env"), diskEnv, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	bundleEnv := []byte("SAME=keep_me\nCHANGED=new_secret_val\nADDED=fresh_secret\n")
+	raw, _, err := bundle.Pack([]bundle.InputFile{{RelPath: ".env", Data: bundleEnv}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := bundle.Unpack(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, err := apply.DiffWithOptions(dest, p, true)
+	if err != nil || len(items) != 1 || items[0].KeyDiff == nil {
+		t.Fatalf("expected 1 item with KeyDiff, got %+v err=%v", items, err)
+	}
+	kd := items[0].KeyDiff
+	if len(kd.Added) != 1 || kd.Added[0] != "ADDED" ||
+		len(kd.Removed) != 1 || kd.Removed[0] != "REMOVED" ||
+		len(kd.Changed) != 1 || kd.Changed[0] != "CHANGED" {
+		t.Fatalf("unexpected key diff: %+v", kd)
+	}
+	b, _ := json.Marshal(items)
+	for _, secret := range []string{"keep_me", "old_secret_val", "new_secret_val", "bye_secret", "fresh_secret"} {
+		if strings.Contains(string(b), secret) {
+			t.Fatalf("secret %q leaked in diff JSON", secret)
+		}
 	}
 }

@@ -54,17 +54,28 @@ type DiffItem struct {
 	GitRemote    string     `json:"git_remote,omitempty"`
 	MatchedByGit bool       `json:"matched_by_git"`
 	Status       DiffStatus `json:"status"`
+	KeyDiff      *KeyDiff   `json:"key_diff,omitempty"`
 }
 
 // Diff compares a decrypted bundle payload against destRoot without writing.
 func Diff(destRoot string, p *bundle.Payload) ([]DiffItem, error) {
+	return DiffWithOptions(destRoot, p, false)
+}
+
+// DiffWithOptions compares a decrypted bundle payload against destRoot,
+// optionally computing per-key SHA-256 diffs without exposing secret values.
+func DiffWithOptions(destRoot string, p *bundle.Payload, includeKeys bool) ([]DiffItem, error) {
 	repos, err := anchor.IndexRepos(destRoot)
 	if err != nil {
 		return nil, err
 	}
 	items := make([]DiffItem, 0, len(p.Manifest.Files))
 	for _, f := range p.Manifest.Files {
-		item, err := classifyEntry(destRoot, repos, f)
+		var blob []byte
+		if includeKeys {
+			blob = p.Blobs[f.BlobPath]
+		}
+		item, err := classifyEntry(destRoot, repos, f, blob, includeKeys)
 		if err != nil {
 			return nil, err
 		}
@@ -78,6 +89,8 @@ func classifyEntry(
 	destRoot string,
 	repos map[string]string,
 	f manifest.FileEntry,
+	bundleBlob []byte,
+	includeKeys bool,
 ) (DiffItem, error) {
 	target, byGit, err := anchor.Resolve(destRoot, repos, anchor.Entry{
 		RelPath:    f.RelPath,
@@ -98,27 +111,30 @@ func classifyEntry(
 
 		return item, nil
 	}
-	status, err := compareDisk(target, f.SHA256)
+	status, diskData, err := compareDisk(target, f.SHA256)
 	if err != nil {
 		return DiffItem{}, err
 	}
 	item.Status = status
+	if includeKeys && (status == StatusConflict || status == StatusNew) {
+		item.KeyDiff = ComputeKeyDiff(diskData, bundleBlob)
+	}
 
 	return item, nil
 }
 
-func compareDisk(target, wantSHA string) (DiffStatus, error) {
+func compareDisk(target, wantSHA string) (DiffStatus, []byte, error) {
 	data, err := os.ReadFile(target)
 	if errors.Is(err, os.ErrNotExist) {
-		return StatusNew, nil
+		return StatusNew, nil, nil
 	}
 	if err != nil {
-		return "", fmt.Errorf("read existing %s: %w", target, err)
+		return "", nil, fmt.Errorf("read existing %s: %w", target, err)
 	}
 	sum := sha256.Sum256(data)
 	if hex.EncodeToString(sum[:]) == wantSHA {
-		return StatusUnchanged, nil
+		return StatusUnchanged, nil, nil
 	}
 
-	return StatusConflict, nil
+	return StatusConflict, data, nil
 }

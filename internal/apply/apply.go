@@ -131,7 +131,7 @@ func createIntoMissingRepo(
 	rep *Report,
 	emit *events.Emitter,
 ) error {
-	status, err := compareDisk(item.TargetPath, f.SHA256)
+	status, _, err := compareDisk(item.TargetPath, f.SHA256)
 	if err != nil {
 		return err
 	}

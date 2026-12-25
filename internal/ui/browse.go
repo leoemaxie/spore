@@ -59,16 +59,54 @@ func (s *Server) handleBrowse(w io.Writer, r *liteReq) {
 }
 
 func resolveBrowseDir(raw string) (string, error) {
-	target := strings.TrimSpace(raw)
+	target := expandHomePrefix(strings.TrimSpace(raw))
 	if target == "" {
-		if home, err := os.UserHomeDir(); err == nil && home != "" {
-			target = home
-		} else {
-			target = "."
-		}
+		return fallbackHomeDir()
+	}
+	abs, err := filepath.Abs(target)
+	if err != nil {
+		return "", err
 	}
 
-	return filepath.Abs(target)
+	return nearestExistingDir(abs)
+}
+
+func expandHomePrefix(p string) string {
+	if p != "~" && !strings.HasPrefix(p, "~/") && !strings.HasPrefix(p, `~\`) {
+		return p
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return p
+	}
+	if p == "~" {
+		return home
+	}
+
+	return filepath.Join(home, p[2:])
+}
+
+func fallbackHomeDir() (string, error) {
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		return filepath.Abs(home)
+	}
+
+	return filepath.Abs(".")
+}
+
+func nearestExistingDir(abs string) (string, error) {
+	cur := abs
+	for {
+		info, err := os.Stat(cur)
+		if err == nil && info.IsDir() {
+			return cur, nil
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return fallbackHomeDir()
+		}
+		cur = parent
+	}
 }
 
 func listBrowseEntries(dir string, onlyDirs bool) ([]browseEntry, error) {

@@ -7,6 +7,7 @@ package ui
 
 import (
 	"io"
+	"path/filepath"
 
 	"github.com/leoemaxie/spore/internal/apply"
 	"github.com/leoemaxie/spore/internal/platform"
@@ -69,13 +70,17 @@ func (s *Server) handlePack(w io.Writer, r *liteReq) {
 
 		return
 	}
+	absOut, err := filepath.Abs(req.OutputPath)
+	if err != nil {
+		absOut = req.OutputPath
+	}
 	writeJSON(w, statusOK, map[string]any{
 		"ok":            true,
 		"count":         len(scanRes.Files),
 		"bytes":         len(sealed),
 		"skipped_count": len(scanRes.Skipped),
 		"mode":          mode,
-		"output":        req.OutputPath,
+		"output":        absOut,
 	})
 }
 

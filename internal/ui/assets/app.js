@@ -312,17 +312,21 @@
     $('pk-title').textContent = onlyDirs ? 'Select folder' : 'Select file';
     $('pk-select').classList.toggle('hidden', !onlyDirs);
     $('picker').classList.add('open');
-    await loadDir(val(targetId));
+    await loadDir(val(targetId), true);
   }
 
   function closePicker() {
     $('picker').classList.remove('open');
   }
 
-  async function loadDir(p) {
+  async function loadDir(p, allowFallback) {
     try {
       const d = await api('/api/browse', { path: p, only_dirs: state.picker.onlyDirs });
       if (!d.ok) {
+        if (allowFallback && p) {
+          await loadDir('', false);
+          return;
+        }
         showResult('error', d);
         closePicker();
         return;

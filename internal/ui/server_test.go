@@ -91,6 +91,17 @@ func TestUIServerLoopbackTokenAndZeroSecretLeak(t *testing.T) {
 	if strings.Contains(browseResp, "ui_super_secret") {
 		t.Fatal("secret leaked in browse response")
 	}
+
+	// Browsing a file path or a nonexistent partial path resolves to the nearest existing folder.
+	for _, typed := range []string{envFile, filepath.Join(src, "does-not-exist.spore")} {
+		resp := postAPI(t, ctx, base+"/api/browse", srv.Token(), map[string]any{
+			"path":      typed,
+			"only_dirs": false,
+		})
+		if !strings.Contains(resp, ".env") {
+			t.Fatalf("expected fallback browse for %q to list %s: %s", typed, src, resp)
+		}
+	}
 }
 
 func postAPI(t *testing.T, ctx context.Context, url, token string, body any) string {

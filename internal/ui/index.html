@@ -1,168 +1,346 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>spore — local .env vault</title>
-<style>
-  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --bd:#30363d; --fg:#e6edf3; --mut:#8b949e; --acc:#58a6ff; }
-  * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
-  body { margin:0; background:var(--bg); color:var(--fg); padding:24px; }
-  main { max-width:860px; margin:0 auto; }
-  header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
-  h1 { margin:0; font-size:1.35rem; }
-  .sub { color:var(--mut); font-size:0.85rem; }
-  .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
-  .tab { background:var(--card); color:var(--fg); border:1px solid var(--bd); padding:8px 14px; border-radius:6px; cursor:pointer; }
-  .tab.active { border-color:var(--acc); color:var(--acc); }
-  .card { background:var(--card); border:1px solid var(--bd); border-radius:8px; padding:18px; display:none; }
-  .card.active { display:block; }
-  label { display:block; font-size:0.85rem; color:var(--mut); margin:10px 0 4px; }
-  .field { display:flex; gap:6px; }
-  input, select { width:100%; padding:8px 10px; background:var(--bg); color:var(--fg); border:1px solid var(--bd); border-radius:6px; }
-  input[type=checkbox] { width:auto; margin-right:6px; }
-  .row { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; align-items:center; }
-  button.primary { background:var(--acc); color:#0d1117; font-weight:600; border:none; padding:9px 16px; border-radius:6px; cursor:pointer; }
-  button.ghost { background:transparent; color:var(--mut); border:1px solid var(--bd); padding:8px 12px; border-radius:6px; cursor:pointer; white-space:nowrap; }
-  pre { background:var(--bg); border:1px solid var(--bd); border-radius:6px; padding:12px; overflow:auto; font-size:0.82rem; max-height:320px; }
-  .modal { position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; padding:16px; }
-  .modal.open { display:flex; }
-  .modal-box { background:var(--card); border:1px solid var(--bd); border-radius:8px; width:100%; max-width:600px; padding:16px; }
-  .list { max-height:280px; overflow:auto; border:1px solid var(--bd); border-radius:6px; margin:10px 0; }
-  .item { padding:7px 10px; cursor:pointer; border-bottom:1px solid var(--bd); font-size:0.86rem; }
-  .item:hover { background:var(--bg); }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>spore</title>
+  <link rel="stylesheet" href="/assets/styles.css?token=__SPORE_TOKEN__">
 </head>
-<body>
-<main>
-  <header>
-    <div><h1>spore</h1><div class="sub">Post-quantum .env migration — secret values never leave memory or appear in output.</div></div>
-    <button class="ghost" onclick="quit()">Quit UI</button>
-  </header>
-  <div class="tabs">
-    <button class="tab active" onclick="show('pack',this)">Pack</button>
-    <button class="tab" onclick="show('inspect',this)">Inspect</button>
-    <button class="tab" onclick="show('unpack',this)">Diff &amp; Unpack</button>
-    <button class="tab" onclick="show('keygen',this)">Keygen</button>
+<body data-token="__SPORE_TOKEN__">
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="4"></rect>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">spore</span>
+          <span class="brand-sub">Local .env bundler</span>
+        </div>
+        <button class="icon-btn sidebar-close" type="button" id="sidebar-close" aria-label="Close navigation">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-group">
+          <div class="nav-label">Workspace</div>
+          <button class="nav-item active" type="button" data-view="pack">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+            <span>Pack</span>
+          </button>
+          <button class="nav-item" type="button" data-view="inspect">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>Inspect</span>
+          </button>
+          <button class="nav-item" type="button" data-view="unpack">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span>Restore</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-label">Security</div>
+          <button class="nav-item" type="button" data-view="keygen">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16.5 6.5 3 3"/><path d="m14 9 2.5 2.5"/></svg>
+            <span>Keys</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="session-pill">
+          <span class="dot"></span>
+          <span>Loopback session</span>
+        </div>
+        <button class="nav-item nav-quit" type="button" id="btn-quit">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          <span>Quit</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="scrim" id="scrim"></div>
+
+    <div class="shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn menu-btn" type="button" id="menu-btn" aria-label="Open navigation">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div>
+            <h1 class="page-title" id="view-title">Pack</h1>
+            <p class="page-desc" id="view-desc">Bundle .env files from a workspace into one encrypted archive.</p>
+          </div>
+        </div>
+        <div class="status-badge" id="status-badge" data-state="idle">
+          <span class="status-dot"></span>
+          <span id="status-text">Idle</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <div class="form-column">
+          <section id="view-pack" class="panel active" aria-labelledby="view-title">
+            <form class="form-stack" id="form-pack" novalidate>
+              <div class="section">
+                <div class="section-head">
+                  <h2>Source &amp; output</h2>
+                </div>
+                <div class="field-group">
+                  <label for="p_src">Workspace folder</label>
+                  <div class="input-row">
+                    <input id="p_src" type="text" placeholder="C:\dev or ~/dev" autocomplete="off" spellcheck="false">
+                    <button class="btn secondary" type="button" data-browse="p_src" data-dirs="true">Browse</button>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="p_out">Output file</label>
+                  <input id="p_out" type="text" placeholder="dev.spore" autocomplete="off" spellcheck="false">
+                </div>
+                <label class="checkbox">
+                  <input id="p_tpl" type="checkbox">
+                  <span>Include template files (<code>.env.example</code>, <code>.env.template</code>)</span>
+                </label>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <h2>Encryption</h2>
+                  <div class="segmented" data-toggle-group="pack-auth">
+                    <button type="button" class="seg active" data-mode="passphrase">Passphrase</button>
+                    <button type="button" class="seg" data-mode="recipient">Recipient key</button>
+                  </div>
+                </div>
+                <div class="field-group" data-auth-panel="pack-auth" data-mode="passphrase">
+                  <label for="p_pass">Passphrase</label>
+                  <div class="input-row">
+                    <input id="p_pass" type="password" placeholder="Enter a strong passphrase" autocomplete="new-password">
+                    <button class="btn secondary btn-sm" type="button" data-reveal="p_pass">Show</button>
+                  </div>
+                </div>
+                <div class="field-group hidden" data-auth-panel="pack-auth" data-mode="recipient">
+                  <label for="p_rec">Recipient public key</label>
+                  <input id="p_rec" type="text" class="mono" placeholder="spore-pub-v1:..." autocomplete="off" spellcheck="false">
+                  <p class="hint">Generated from the Keys tab or saved in a <code>.pub</code> file.</p>
+                </div>
+              </div>
+
+              <div class="actions">
+                <button class="btn primary" type="submit" id="btn-pack">Pack bundle</button>
+              </div>
+            </form>
+          </section>
+
+          <section id="view-inspect" class="panel" aria-labelledby="view-title">
+            <form class="form-stack" id="form-inspect" novalidate>
+              <div class="section">
+                <div class="section-head">
+                  <h2>Bundle</h2>
+                </div>
+                <div class="field-group">
+                  <label for="i_bundle">Bundle file</label>
+                  <div class="input-row">
+                    <input id="i_bundle" type="text" placeholder="dev.spore" autocomplete="off" spellcheck="false">
+                    <button class="btn secondary" type="button" data-browse="i_bundle" data-dirs="false">Browse</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <h2>Unlock</h2>
+                  <div class="segmented" data-toggle-group="inspect-auth">
+                    <button type="button" class="seg active" data-mode="passphrase">Passphrase</button>
+                    <button type="button" class="seg" data-mode="identity">Identity file</button>
+                  </div>
+                </div>
+                <div class="field-group" data-auth-panel="inspect-auth" data-mode="passphrase">
+                  <label for="i_pass">Passphrase</label>
+                  <div class="input-row">
+                    <input id="i_pass" type="password" placeholder="Bundle passphrase" autocomplete="current-password">
+                    <button class="btn secondary btn-sm" type="button" data-reveal="i_pass">Show</button>
+                  </div>
+                </div>
+                <div class="field-group hidden" data-auth-panel="inspect-auth" data-mode="identity">
+                  <label for="i_id">Identity file</label>
+                  <div class="input-row">
+                    <input id="i_id" type="text" placeholder="~/.spore/identity.key" autocomplete="off" spellcheck="false">
+                    <button class="btn secondary" type="button" data-browse="i_id" data-dirs="false">Browse</button>
+                  </div>
+                  <p class="hint">Leave blank to use <code>~/.spore/identity.key</code> when present.</p>
+                </div>
+              </div>
+
+              <div class="actions">
+                <button class="btn primary" type="submit" id="btn-inspect">Inspect bundle</button>
+              </div>
+            </form>
+          </section>
+
+          <section id="view-unpack" class="panel" aria-labelledby="view-title">
+            <form class="form-stack" id="form-unpack" novalidate>
+              <div class="section">
+                <div class="section-head">
+                  <h2>Targets</h2>
+                </div>
+                <div class="field-group">
+                  <label for="u_bundle">Bundle file</label>
+                  <div class="input-row">
+                    <input id="u_bundle" type="text" placeholder="dev.spore" autocomplete="off" spellcheck="false">
+                    <button class="btn secondary" type="button" data-browse="u_bundle" data-dirs="false">Browse</button>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="u_dest">Destination folder</label>
+                  <div class="input-row">
+                    <input id="u_dest" type="text" placeholder="C:\dev or ~/dev" autocomplete="off" spellcheck="false">
+                    <button class="btn secondary" type="button" data-browse="u_dest" data-dirs="true">Browse</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <h2>Unlock</h2>
+                  <div class="segmented" data-toggle-group="unpack-auth">
+                    <button type="button" class="seg active" data-mode="passphrase">Passphrase</button>
+                    <button type="button" class="seg" data-mode="identity">Identity file</button>
+                  </div>
+                </div>
+                <div class="field-group" data-auth-panel="unpack-auth" data-mode="passphrase">
+                  <label for="u_pass">Passphrase</label>
+                  <div class="input-row">
+                    <input id="u_pass" type="password" placeholder="Bundle passphrase" autocomplete="current-password">
+                    <button class="btn secondary btn-sm" type="button" data-reveal="u_pass">Show</button>
+                  </div>
+                </div>
+                <div class="field-group hidden" data-auth-panel="unpack-auth" data-mode="identity">
+                  <label for="u_id">Identity file</label>
+                  <div class="input-row">
+                    <input id="u_id" type="text" placeholder="~/.spore/identity.key" autocomplete="off" spellcheck="false">
+                    <button class="btn secondary" type="button" data-browse="u_id" data-dirs="false">Browse</button>
+                  </div>
+                  <p class="hint">Leave blank to use <code>~/.spore/identity.key</code> when present.</p>
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="section-head">
+                  <h2>Rules</h2>
+                </div>
+                <div class="grid-2">
+                  <div class="field-group">
+                    <label for="u_conf">Existing files</label>
+                    <select id="u_conf">
+                      <option value="skip">Skip (keep local)</option>
+                      <option value="backup">Back up, then replace</option>
+                      <option value="overwrite">Overwrite</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="u_miss">Missing git repos</label>
+                    <select id="u_miss">
+                      <option value="create">Create folder</option>
+                      <option value="skip">Skip</option>
+                      <option value="stage">Save to pending bundle</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field-group hidden" id="stage-group">
+                  <label for="u_stage">Pending bundle path</label>
+                  <input id="u_stage" type="text" placeholder="Defaults to <destination>/.spore-pending.spore" autocomplete="off" spellcheck="false">
+                </div>
+                <label class="checkbox">
+                  <input id="u_keys" type="checkbox" checked>
+                  <span>Show added, changed, and removed variable names in diff</span>
+                </label>
+              </div>
+
+              <div class="actions">
+                <button class="btn secondary" type="button" id="btn-diff">Preview diff</button>
+                <button class="btn primary" type="submit" id="btn-unpack">Restore files</button>
+              </div>
+            </form>
+          </section>
+
+          <section id="view-keygen" class="panel" aria-labelledby="view-title">
+            <form class="form-stack" id="form-keygen" novalidate>
+              <div class="section">
+                <div class="section-head">
+                  <h2>Key pair</h2>
+                </div>
+                <div class="field-group">
+                  <label for="k_out">Private key path</label>
+                  <div class="input-row">
+                    <input id="k_out" type="text" placeholder="~/.spore/identity.key" autocomplete="off" spellcheck="false">
+                    <button class="btn secondary" type="button" data-browse="k_out" data-dirs="false">Browse</button>
+                  </div>
+                  <p class="hint">The matching public key is written to <code>&lt;path&gt;.pub</code>.</p>
+                </div>
+                <label class="checkbox">
+                  <input id="k_force" type="checkbox">
+                  <span>Overwrite if a key already exists at this path</span>
+                </label>
+              </div>
+
+              <div class="actions">
+                <button class="btn primary" type="submit" id="btn-keygen">Generate key pair</button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <aside class="inspector" aria-label="Results">
+          <div class="inspector-head">
+            <div class="inspector-tabs">
+              <button type="button" class="itab active" data-out-tab="pretty">Summary</button>
+              <button type="button" class="itab" data-out-tab="raw">JSON</button>
+            </div>
+            <div class="inspector-actions">
+              <button type="button" class="btn ghost btn-sm" id="btn-copy-out">Copy</button>
+              <button type="button" class="btn ghost btn-sm" id="btn-clear-out">Clear</button>
+            </div>
+          </div>
+          <div class="inspector-body">
+            <div id="out-pretty" class="out-pretty">
+              <div class="empty-state">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4"/></svg>
+                <p class="empty-title">No output yet</p>
+                <p class="empty-sub">Run an action to view file counts, manifests, diffs, or generated keys. Secret values are never returned.</p>
+              </div>
+            </div>
+            <pre id="out-raw" class="out-raw hidden">{}</pre>
+          </div>
+        </aside>
+      </main>
+    </div>
   </div>
 
-  <section id="pack" class="card active">
-    <label>Workspace Folder</label>
-    <div class="field"><input id="p_src" placeholder="e.g. C:\dev or ~/dev"><button class="ghost" onclick="openPicker('p_src',true)">Browse</button></div>
-    <label>Output Bundle (.spore)</label><input id="p_out" placeholder="e.g. dev.spore">
-    <label>Passphrase (or leave blank if using Recipient)</label><input id="p_pass" type="password">
-    <label>Hybrid PQ Recipient (spore-pub-v1:...)</label><input id="p_rec" placeholder="optional">
-    <div class="row"><button class="primary" onclick="doPack()">Pack Bundle</button></div>
-  </section>
-
-  <section id="inspect" class="card">
-    <label>Bundle File (.spore)</label>
-    <div class="field"><input id="i_bundle" placeholder="dev.spore"><button class="ghost" onclick="openPicker('i_bundle',false)">Browse</button></div>
-    <label>Passphrase</label><input id="i_pass" type="password">
-    <label>Hybrid PQ Identity File (optional, defaults to ~/.spore/identity.key)</label>
-    <div class="field"><input id="i_id" placeholder="~/.spore/identity.key"><button class="ghost" onclick="openPicker('i_id',false)">Browse</button></div>
-    <div class="row"><button class="primary" onclick="doInspect()">Inspect Metadata &amp; Keys</button></div>
-  </section>
-
-  <section id="unpack" class="card">
-    <label>Bundle File (.spore)</label>
-    <div class="field"><input id="u_bundle" placeholder="dev.spore"><button class="ghost" onclick="openPicker('u_bundle',false)">Browse</button></div>
-    <label>Destination Workspace</label>
-    <div class="field"><input id="u_dest" placeholder="e.g. C:\dev or ~/dev"><button class="ghost" onclick="openPicker('u_dest',true)">Browse</button></div>
-    <label>Passphrase</label><input id="u_pass" type="password">
-    <label>Hybrid PQ Identity File (optional, defaults to ~/.spore/identity.key)</label>
-    <div class="field"><input id="u_id" placeholder="~/.spore/identity.key"><button class="ghost" onclick="openPicker('u_id',false)">Browse</button></div>
-    <label>On Conflict</label>
-    <select id="u_conf"><option value="skip">skip (safe default)</option><option value="backup">backup</option><option value="overwrite">overwrite</option></select>
-    <label>Missing Git Repo</label>
-    <select id="u_miss"><option value="create">create</option><option value="skip">skip</option><option value="stage">stage (encrypted pending bundle)</option></select>
-    <label>Stage Bundle Path (optional, used with stage)</label><input id="u_stage" placeholder="default: <dest>/.spore-pending.spore">
-    <div class="row">
-      <label style="margin:0"><input id="u_keys" type="checkbox" checked>Key-level diff</label>
-      <button class="ghost" onclick="doDiff()">Preview Diff</button>
-      <button class="primary" onclick="doUnpack(false)">Unpack Now</button>
-    </div>
-  </section>
-
-  <section id="keygen" class="card">
-    <label>Output Private Identity Path</label><input id="k_out" placeholder="e.g. ~/.spore/identity.key">
-    <div class="row"><button class="primary" onclick="doKeygen()">Generate X25519 + ML-KEM-768 Keypair</button></div>
-  </section>
-
-  <pre id="out">Ready.</pre>
-</main>
-
-<div id="picker" class="modal">
-  <div class="modal-box">
-    <div class="row" style="margin-top:0;justify-content:space-between">
-      <strong id="pk_path">Browse</strong>
-      <div class="row" style="margin-top:0">
-        <button class="ghost" onclick="browseUp()">Up</button>
-        <button class="primary" id="pk_sel" onclick="selectCurrentDir()">Select Folder</button>
-        <button class="ghost" onclick="closePicker()">Close</button>
+  <div class="modal" id="picker" role="dialog" aria-modal="true" aria-labelledby="pk-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong id="pk-title">Select folder</strong>
+        <button class="icon-btn" type="button" id="pk-close" aria-label="Close picker">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="picker-bar">
+        <button class="btn secondary btn-sm" type="button" id="pk-up">Up</button>
+        <input id="pk-path" type="text" class="mono" spellcheck="false" autocomplete="off" aria-label="Current path">
+        <button class="btn secondary btn-sm" type="button" id="pk-go">Go</button>
+      </div>
+      <div class="picker-list" id="pk-list"></div>
+      <div class="modal-foot">
+        <button class="btn ghost" type="button" id="pk-cancel">Cancel</button>
+        <button class="btn primary" type="button" id="pk-select">Use this folder</button>
       </div>
     </div>
-    <div id="pk_list" class="list"></div>
   </div>
-</div>
 
-<script>
-const token = new URLSearchParams(location.search).get('token') || '';
-const out = document.getElementById('out');
-let pkTarget = '', pkOnlyDirs = false, pkCur = '', pkParent = '';
-function show(id, btn) {
-  document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  btn.classList.add('active');
-}
-async function api(path, body) {
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Spore-Token': token },
-    body: JSON.stringify(body)
-  });
-  return res.json();
-}
-async function post(path, body) {
-  out.textContent = 'Working...';
-  const data = await api(path, body);
-  out.textContent = JSON.stringify(data, null, 2);
-}
-async function openPicker(inputId, onlyDirs) {
-  pkTarget = inputId; pkOnlyDirs = onlyDirs;
-  document.getElementById('pk_sel').style.display = onlyDirs ? 'inline-block' : 'none';
-  document.getElementById('picker').classList.add('open');
-  await loadDir(v(inputId));
-}
-function closePicker() { document.getElementById('picker').classList.remove('open'); }
-function selectCurrentDir() { document.getElementById(pkTarget).value = pkCur; closePicker(); }
-function browseUp() { if (pkParent) loadDir(pkParent); }
-async function loadDir(p) {
-  const d = await api('/api/browse', { path: p, only_dirs: pkOnlyDirs });
-  if (!d.ok) { out.textContent = JSON.stringify(d, null, 2); closePicker(); return; }
-  pkCur = d.path; pkParent = d.parent || '';
-  document.getElementById('pk_path').textContent = d.path;
-  const list = document.getElementById('pk_list');
-  list.innerHTML = '';
-  (d.entries || []).forEach(e => {
-    const div = document.createElement('div');
-    div.className = 'item';
-    div.textContent = (e.is_dir ? '[DIR] ' : '') + e.name;
-    div.onclick = () => {
-      if (e.is_dir) loadDir(e.path);
-      else { document.getElementById(pkTarget).value = e.path; closePicker(); }
-    };
-    list.appendChild(div);
-  });
-}
-const v = id => document.getElementById(id).value.trim();
-const doPack = () => post('/api/pack', { source_dir: v('p_src'), output_path: v('p_out'), passphrase: v('p_pass'), recipient: v('p_rec') });
-const doInspect = () => post('/api/inspect', { bundle_path: v('i_bundle'), passphrase: v('i_pass'), identity_path: v('i_id') });
-const doDiff = () => post('/api/diff', { bundle_path: v('u_bundle'), dest_dir: v('u_dest'), passphrase: v('u_pass'), identity_path: v('u_id'), show_keys: document.getElementById('u_keys').checked });
-const doUnpack = dry => post('/api/unpack', { bundle_path: v('u_bundle'), dest_dir: v('u_dest'), passphrase: v('u_pass'), identity_path: v('u_id'), on_conflict: v('u_conf'), missing_repo: v('u_miss'), stage_out: v('u_stage'), dry_run: dry });
-const doKeygen = () => post('/api/keygen', { output_path: v('k_out') });
-const quit = () => post('/api/shutdown', {});
-</script>
+  <script src="/assets/app.js?token=__SPORE_TOKEN__" defer></script>
 </body>
 </html>

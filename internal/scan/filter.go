@@ -18,7 +18,7 @@ func loadSporeIgnore(root string) []string {
 	if err != nil {
 		return nil
 	}
-	defer func() { _ = f.Close() }()
+	defer func() { _ = f.Close() }() //nolint:gosec // read-only file close
 
 	var patterns []string
 	sc := bufio.NewScanner(f)

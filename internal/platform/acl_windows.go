@@ -57,7 +57,7 @@ func currentUserSIDString() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("open process token: %w", err)
 	}
-	defer func() { _ = tok.Close() }()
+	defer func() { _ = tok.Close() }() //nolint:gosec // read-only token close
 
 	user, err := tok.GetTokenUser()
 	if err != nil {

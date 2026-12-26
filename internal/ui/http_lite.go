@@ -57,7 +57,7 @@ func (r *liteReq) queryParam(key string) string {
 }
 
 func (s *Server) serveConn(conn net.Conn) {
-	defer func() { _ = conn.Close() }()
+	defer func() { _ = conn.Close() }() //nolint:gosec // best-effort conn close
 	_ = conn.SetReadDeadline(time.Now().Add(connReadLimit))
 
 	req, errCode, errMsg := readLiteRequest(conn)

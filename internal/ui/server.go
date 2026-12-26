@@ -112,7 +112,7 @@ func (s *Server) Shutdown(_ context.Context) error {
 }
 
 func (s *Server) closeListener() {
-	s.closeOne.Do(func() { _ = s.listener.Close() })
+	s.closeOne.Do(func() { _ = s.listener.Close() }) //nolint:gosec // shutdown close
 }
 
 func (s *Server) watchShutdown(ctx context.Context) {

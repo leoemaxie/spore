@@ -114,7 +114,8 @@ type Response struct {
 func Serve(ctx context.Context, r io.Reader, w io.Writer, h *Handler) error {
 	var req Request
 	if err := json.NewDecoder(r).Decode(&req); err != nil {
-		_ = writeResp(w, Response{API: APIVersion, Error: "decode request: " + err.Error()})
+		errResp := Response{API: APIVersion, Error: "decode request: " + err.Error()}
+		_ = writeResp(w, errResp) //nolint:gosec // best-effort error response
 
 		return fmt.Errorf("decode request: %w", err)
 	}

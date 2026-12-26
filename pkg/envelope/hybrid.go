@@ -112,11 +112,11 @@ func (id *HybridIdentity) Decapsulate(ciphertext []byte) ([]byte, error) {
 // 256-bit key (X-Wing combiner pattern) to prevent cross-context substitution.
 func combineSecrets(ssPQ, ssClassic, ephPub, recPub []byte) []byte {
 	h := sha3.New256()
-	_, _ = h.Write(ssPQ)
-	_, _ = h.Write(ssClassic)
-	_, _ = h.Write(ephPub)
-	_, _ = h.Write(recPub)
-	_, _ = h.Write([]byte(hybridLabel))
+	_, _ = h.Write(ssPQ)             //nolint:gosec // hash.Hash.Write never errors
+	_, _ = h.Write(ssClassic)        //nolint:gosec // hash.Hash.Write never errors
+	_, _ = h.Write(ephPub)           //nolint:gosec // hash.Hash.Write never errors
+	_, _ = h.Write(recPub)           //nolint:gosec // hash.Hash.Write never errors
+	_, _ = h.Write([]byte(hybridLabel)) //nolint:gosec // hash.Hash.Write never errors
 
 	return h.Sum(nil)
 }

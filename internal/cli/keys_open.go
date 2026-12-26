@@ -95,7 +95,7 @@ func openHybridBundle(raw []byte, identityFile string) ([]byte, *openMaterial, e
 			2,
 		)
 	}
-	idBytes, err := os.ReadFile(identityFile)
+	idBytes, err := os.ReadFile(identityFile) //nolint:gosec // user-supplied identity file
 	if err != nil {
 		return nil, nil, fmt.Errorf("read identity %s: %w", identityFile, err)
 	}

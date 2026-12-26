@@ -98,7 +98,7 @@ func Unpack(gzData []byte) (*Payload, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open gzip stream: %w", err)
 	}
-	defer func() { _ = gz.Close() }()
+	defer func() { _ = gz.Close() }() //nolint:gosec // read-only gzip reader close
 
 	limited := io.LimitReader(gz, MaxDecompressedBytes+1)
 	tr := tar.NewReader(limited)

@@ -132,7 +132,7 @@ func loadHybridRecipients(recStrs, recFiles []string) ([]*envelope.HybridRecipie
 	rawList := make([]string, 0, len(recStrs)+len(recFiles))
 	rawList = append(rawList, recStrs...)
 	for _, f := range recFiles {
-		b, err := os.ReadFile(f)
+		b, err := os.ReadFile(f) //nolint:gosec // user-supplied recipient file path
 		if err != nil {
 			return nil, fmt.Errorf("read recipient file %s: %w", f, err)
 		}

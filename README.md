@@ -4,11 +4,11 @@
 [![Go](https://img.shields.io/badge/Go-1.24-00ADD8?logo=go&logoColor=white)](go.mod)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Move your `.env` tree across machines in one step—preserving folder structure,
+Move your `.env` tree across machines in one step. Spore respects folder structure,
 git-repo anchors, and post-quantum confidentiality.
 
-`spore` scans a workspace for `.env*` files, seals them verbatim inside a
-single encrypted `.spore` bundle, and replants them safely on the target
+`spore` scans your workspace for `.env*` files, encrypts them verbatim inside a
+single `.spore` bundle, and restores them safely on the target
 machine. Works standalone (CLI or local web UI) or as an optional companion
 invoked by [`molt`](https://github.com/leoemaxie/molt).
 
@@ -30,10 +30,10 @@ invoked by [`molt`](https://github.com/leoemaxie/molt).
 go install -trimpath -ldflags="-s -w" github.com/leoemaxie/spore/cmd/spore@latest
 ```
 
-> Always target the `./cmd/spore` package (not `./cmd/spore/main.go`) so Go
-> installs the binary as `spore` / `spore.exe` instead of `main.exe`.
+> Always target the `./cmd/spore` package (not `./cmd/spore/main.go`) so that Go
+> will install the binary as `spore` / `spore.exe` instead of `main.exe`.
 
-## Quick Start (v0.1)
+## Quick Start
 
 ```bash
 # Pack a workspace into an encrypted single-file bundle
@@ -42,7 +42,7 @@ spore pack ~/dev -o dev.spore
 # Non-interactive passphrase via environment variable
 SPORE_PASS="correct-horse-battery" spore pack ~/dev -o dev.spore --passphrase-env SPORE_PASS
 
-# Generate a post-quantum hybrid keypair (X25519 + ML-KEM-768)
+# Generate a hybrid keypair (X25519 + ML-KEM-768)
 spore keygen -o ~/.spore/identity.key
 spore pack ~/dev -o dev.spore --recipient-file ~/.spore/identity.key.pub
 

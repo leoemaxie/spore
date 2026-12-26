@@ -121,14 +121,15 @@ func Serve(ctx context.Context, r io.Reader, w io.Writer, h *Handler) error {
 	}
 	if req.API != 0 && req.API != APIVersion {
 		msg := fmt.Sprintf("unsupported plugin API version %d", req.API)
-		_ = writeResp(w, Response{API: APIVersion, Error: msg})
+		_ = writeResp(w, Response{API: APIVersion, Error: msg}) //nolint:gosec // best-effort resp
 
 		return fmt.Errorf("%s", msg)
 	}
 
 	resp, err := dispatch(ctx, req, h)
 	if err != nil {
-		_ = writeResp(w, Response{API: APIVersion, Error: err.Error()})
+		errResp := Response{API: APIVersion, Error: err.Error()}
+		_ = writeResp(w, errResp) //nolint:gosec // best-effort error resp
 
 		return err
 	}

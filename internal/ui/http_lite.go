@@ -58,7 +58,7 @@ func (r *liteReq) queryParam(key string) string {
 
 func (s *Server) serveConn(conn net.Conn) {
 	defer func() { _ = conn.Close() }() //nolint:gosec // best-effort conn close
-	_ = conn.SetReadDeadline(time.Now().Add(connReadLimit))
+	_ = conn.SetReadDeadline(time.Now().Add(connReadLimit)) //nolint:gosec // best-effort deadline
 
 	req, errCode, errMsg := readLiteRequest(conn)
 	if errCode != 0 {
@@ -66,7 +66,7 @@ func (s *Server) serveConn(conn net.Conn) {
 
 		return
 	}
-	_ = conn.SetWriteDeadline(time.Now().Add(connWriteLimit))
+	_ = conn.SetWriteDeadline(time.Now().Add(connWriteLimit)) //nolint:gosec // best-effort deadline
 	s.dispatch(conn, req)
 }
 
@@ -168,8 +168,8 @@ func writeLiteResponse(w io.Writer, status int, contentType string, body []byte)
 			"Connection: close\r\n\r\n",
 		status, statusText(status), contentType, len(body),
 	)
-	_, _ = io.WriteString(w, hdr)
-	_, _ = w.Write(body)
+	_, _ = io.WriteString(w, hdr) //nolint:gosec // best-effort HTTP response write
+	_, _ = w.Write(body)          //nolint:gosec // best-effort HTTP response write
 }
 
 func writeJSON(w io.Writer, status int, v any) {

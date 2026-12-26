@@ -85,7 +85,7 @@ func writeFailure(out, errOut io.Writer, f formatFlags, err error) int {
 		}
 	}
 	if f.structured() {
-		_ = events.WriteError(out, code, msg, next)
+		_ = events.WriteError(out, code, msg, next) //nolint:gosec // best-effort error output
 
 		return exitCode
 	}
